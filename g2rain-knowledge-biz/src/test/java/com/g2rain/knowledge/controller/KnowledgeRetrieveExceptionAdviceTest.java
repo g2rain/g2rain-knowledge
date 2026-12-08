@@ -15,7 +15,7 @@ class KnowledgeRetrieveExceptionAdviceTest {
 
     @Test
     void mapsDependencyFailureToHttp503WithResultBody() {
-        ExceptionProcessor processor = (ex, locale) -> Result.error(ex.getErrorCode(), ex.getErrorMessage());
+        ExceptionProcessor processor = (ex, locale) -> Result.error(ex.getErrorKind(), ex.getErrorCode(), ex.getErrorMessage());
         KnowledgeRetrieveExceptionAdvice advice = new KnowledgeRetrieveExceptionAdvice(processor);
 
         ResponseEntity<Result<Void>> response = advice.handleDependencyUnavailable(
@@ -28,7 +28,7 @@ class KnowledgeRetrieveExceptionAdviceTest {
 
     @Test
     void mapsMilvusDependencyFailureWithMilvusCode() {
-        ExceptionProcessor processor = (ex, locale) -> Result.error(ex.getErrorCode(), ex.getErrorMessage());
+        ExceptionProcessor processor = (ex, locale) -> Result.error(ex.getErrorKind(), ex.getErrorCode(), ex.getErrorMessage());
         KnowledgeRetrieveExceptionAdvice advice = new KnowledgeRetrieveExceptionAdvice(processor);
 
         ResponseEntity<Result<Void>> response = advice.handleDependencyUnavailable(

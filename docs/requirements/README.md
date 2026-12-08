@@ -8,6 +8,7 @@
 
 ## 需求清单
 
+- [RQ-009：检索增强扩展点（查询理解与事实补充）（方案草案）](RQ-009-retrieval-extension-points.md)
 - [RQ-008：基于共享范围的公共知识升级方案（已实现）](RQ-008-public-knowledge-sharing.md)
 - [RQ-007：知识内容按业务团队管理的权限升级方案（方案草案）](RQ-007-knowledge-management-scope.md)
 - [RQ-003：知识库领域规则与管理接口](RQ-003-knowledge-domain-rules.md)
