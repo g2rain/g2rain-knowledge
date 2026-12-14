@@ -8,9 +8,9 @@ import com.g2rain.knowledge.dto.KnowledgeReviewDto;
 import com.g2rain.knowledge.vo.KnowledgeRevisionVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.PostExchange;
 
 import java.util.List;
 
@@ -30,7 +30,7 @@ public interface KnowledgeRevisionApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list")
+    @GetExchange("/list")
     @Operation(summary = "查询知识版本表列表", description = "根据查询条件返回知识版本表列表")
     Result<List<KnowledgeRevisionVo>> selectList(KnowledgeRevisionSelectDto selectDto);
 
@@ -40,19 +40,19 @@ public interface KnowledgeRevisionApi {
      * @param selectDto 查询条件DTO（包含分页参数）
      * @return 分页数据
      */
-    @GetMapping("/page")
+    @GetExchange("/page")
     @Operation(summary = "分页查询知识版本表列表", description = "分页查询知识版本表列表")
     Result<PageData<KnowledgeRevisionVo>> selectPage(PageSelectListDto<KnowledgeRevisionSelectDto> selectDto);
 
-    @PostMapping("/review/submit")
+    @PostExchange("/review/submit")
     @Operation(summary = "提交知识版本审核")
     Result<Void> submitReview(@RequestBody KnowledgeReviewDto dto);
 
-    @PostMapping("/review/approve")
+    @PostExchange("/review/approve")
     @Operation(summary = "通过原文档与标签审核")
     Result<Long> approveReview(@RequestBody KnowledgeReviewDto dto);
 
-    @PostMapping("/review/reject")
+    @PostExchange("/review/reject")
     @Operation(summary = "拒绝原文档与标签审核")
     Result<Void> rejectReview(@RequestBody KnowledgeReviewDto dto);
 }

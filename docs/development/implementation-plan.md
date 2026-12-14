@@ -70,7 +70,7 @@
 | SQL 隔离与分页 | `g2rain-starter-mybatis-extensions`、`@DataIsolation`、`PageContext` | 对新增 DAO 配置隔离；JOIN 每张表仍明确 `organ_id`、`delete_flag=0`；严格同组织不能被组织层级范围扩大 |
 | 同主题发布互斥 | `g2rain-starter-data-redis` 的 `DistributedLock` / `RedissonClient` | 锁键含 organId+knowledgeId，覆盖预启用、CAS、关闭与补偿；MySQL CAS 仍为正确性底线 |
 | 异步传播 | `Contexts.wrap/wrapCallable/wrapSupplier`、`ContextExecutors`、`PrincipalContextHolder.runWith/callWith` | Scheduler 根据受信组织配置建立新作用域；持久任务从可信记录恢复最小上下文，不持久化用户 Token |
-| 内部服务调用（确有需要时） | `g2rain-starter-feign-plus` | 复用内部服务 Result 解码及主体透传；外部 Docling/模型接口只传独立供应商凭据，不透传完整主体头 |
+| 内部服务调用（确有需要时） | `g2rain-starter-http-service` | 复用内部服务 Result 解码及主体透传；外部 Docling/模型接口只传独立供应商凭据，不透传完整主体头 |
 | 可观测性/OpenAPI | `g2rain-starter-tracing-otel`、`g2rain-starter-spring-doc`、Actuator | 领域指标、净化错误、就绪检查；禁止将查询正文作为指标标签 |
 | 消息 | cache-sync、stream-redis 当前无需新增 | 首期使用 MySQL 任务，不引入第二份任务权威或发布消息队列 |
 

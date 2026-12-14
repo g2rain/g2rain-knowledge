@@ -2,6 +2,7 @@ package com.g2rain.knowledge.client.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.g2rain.common.exception.BusinessException;
+import com.g2rain.http.InternalHttpClients;
 import com.g2rain.knowledge.enums.KnowledgeErrorCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -18,9 +19,11 @@ import java.util.Objects;
 @Component
 public class ConfiguredEmbeddingClient implements EmbeddingClient {
     private final EmbeddingProperties properties;
+    private final InternalHttpClients internalHttpClients;
 
-    public ConfiguredEmbeddingClient(EmbeddingProperties properties) {
+    public ConfiguredEmbeddingClient(EmbeddingProperties properties, InternalHttpClients internalHttpClients) {
         this.properties = properties;
+        this.internalHttpClients = internalHttpClients;
     }
 
     @Override
@@ -30,7 +33,7 @@ public class ConfiguredEmbeddingClient implements EmbeddingClient {
         }
         try {
             EmbeddingResponse response = ModelNexusRestClients
-                .create(properties.getConnectTimeout(), properties.getReadTimeout())
+                .create(internalHttpClients, properties.getConnectTimeout(), properties.getReadTimeout())
                 .post()
                 .uri(properties.getUrl())
                 .body(embeddingRequest(properties.getModelName(), texts, properties.getDimension(), properties.getEncodingFormat()))

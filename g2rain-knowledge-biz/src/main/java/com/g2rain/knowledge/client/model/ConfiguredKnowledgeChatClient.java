@@ -1,6 +1,7 @@
 package com.g2rain.knowledge.client.model;
 
 import com.g2rain.common.exception.BusinessException;
+import com.g2rain.http.InternalHttpClients;
 import com.g2rain.knowledge.enums.KnowledgeErrorCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -11,9 +12,11 @@ import java.util.List;
 @Component
 public class ConfiguredKnowledgeChatClient implements KnowledgeChatClient {
     private final KnowledgeAnswerProperties properties;
+    private final InternalHttpClients internalHttpClients;
 
-    public ConfiguredKnowledgeChatClient(KnowledgeAnswerProperties properties) {
+    public ConfiguredKnowledgeChatClient(KnowledgeAnswerProperties properties, InternalHttpClients internalHttpClients) {
         this.properties = properties;
+        this.internalHttpClients = internalHttpClients;
     }
 
     @Override
@@ -23,7 +26,7 @@ public class ConfiguredKnowledgeChatClient implements KnowledgeChatClient {
         }
         try {
             ChatResponse response = ModelNexusRestClients
-                .create(properties.getConnectTimeout(), properties.getReadTimeout())
+                .create(internalHttpClients, properties.getConnectTimeout(), properties.getReadTimeout())
                 .post()
                 .uri(properties.getUrl())
                 .body(new ChatRequest(properties.getModelName(), List.of(

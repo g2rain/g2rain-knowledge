@@ -2,6 +2,7 @@ package com.g2rain.knowledge.client.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.g2rain.common.exception.BusinessException;
+import com.g2rain.http.InternalHttpClients;
 import com.g2rain.knowledge.enums.KnowledgeErrorCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -18,9 +19,11 @@ import java.util.Set;
 @Component
 public class ConfiguredKnowledgeRerankClient implements KnowledgeRerankClient {
     private final KnowledgeRerankProperties properties;
+    private final InternalHttpClients internalHttpClients;
 
-    public ConfiguredKnowledgeRerankClient(KnowledgeRerankProperties properties) {
+    public ConfiguredKnowledgeRerankClient(KnowledgeRerankProperties properties, InternalHttpClients internalHttpClients) {
         this.properties = properties;
+        this.internalHttpClients = internalHttpClients;
     }
 
     @Override
@@ -34,7 +37,7 @@ public class ConfiguredKnowledgeRerankClient implements KnowledgeRerankClient {
         int clampedTopN = Math.max(1, Math.min(topN, documents.size()));
         try {
             RerankResponse response = ModelNexusRestClients
-                .create(properties.getConnectTimeout(), properties.getReadTimeout())
+                .create(internalHttpClients, properties.getConnectTimeout(), properties.getReadTimeout())
                 .post()
                 .uri(properties.getUrl())
                 .body(new RerankRequest(properties.getModelName(), query, documents, clampedTopN, false))

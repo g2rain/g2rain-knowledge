@@ -7,9 +7,9 @@ import com.g2rain.knowledge.dto.KnowledgeTaskSelectDto;
 import com.g2rain.knowledge.vo.KnowledgeTaskVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.PostExchange;
 
 import java.util.List;
 
@@ -29,7 +29,7 @@ public interface KnowledgeTaskApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list")
+    @GetExchange("/list")
     @Operation(summary = "查询知识解析与索引处理任务表列表", description = "根据查询条件返回知识解析与索引处理任务表列表")
     Result<List<KnowledgeTaskVo>> selectList(KnowledgeTaskSelectDto selectDto);
 
@@ -39,7 +39,7 @@ public interface KnowledgeTaskApi {
      * @param selectDto 查询条件DTO（包含分页参数）
      * @return 分页数据
      */
-    @GetMapping("/page")
+    @GetExchange("/page")
     @Operation(summary = "分页查询知识解析与索引处理任务表列表", description = "分页查询知识解析与索引处理任务表列表")
     Result<PageData<KnowledgeTaskVo>> selectPage(PageSelectListDto<KnowledgeTaskSelectDto> selectDto);
 
@@ -50,7 +50,7 @@ public interface KnowledgeTaskApi {
      * @param revisionId 知识版本标识
      * @return 首个处理任务标识
      */
-    @PostMapping("/process/{revisionId}")
+    @PostExchange("/process/{revisionId}")
     @Operation(summary = "发起知识版本处理", description = "创建或复用知识版本的解析处理任务")
     Result<Long> processRevision(@PathVariable Long revisionId);
 }
