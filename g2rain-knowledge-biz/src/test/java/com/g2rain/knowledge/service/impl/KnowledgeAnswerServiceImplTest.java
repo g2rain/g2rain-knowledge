@@ -9,9 +9,11 @@ import com.g2rain.knowledge.dto.KnowledgeAnswerDto;
 import com.g2rain.knowledge.enums.KnowledgeErrorCode;
 import com.g2rain.knowledge.service.KnowledgeAccessService;
 import com.g2rain.knowledge.service.KnowledgeRetrieveService;
+import com.g2rain.knowledge.vo.KnowledgeEvidenceVo;
 import com.g2rain.knowledge.vo.KnowledgeRetrieveVo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,6 +22,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -63,6 +66,25 @@ class KnowledgeAnswerServiceImplTest {
         assertEquals(KnowledgeErrorCode.ANSWER_TEMPLATE_NOT_AVAILABLE.code(), exception.getErrorCode());
     }
 
+    @Test
+    void assemblesUserWithSourcesBeforeQuestion() {
+        when(knowledgeRetrieveService.retrieve(any())).thenReturn(answerableWithTwoSources());
+        when(knowledgeAccessService.requireOrganId()).thenReturn(1L);
+        when(knowledgeAnswerTemplateDao.selectList(any())).thenReturn(List.of(template()));
+        ArgumentCaptor<String> userCaptor = ArgumentCaptor.forClass(String.class);
+        when(knowledgeChatClient.complete(any(), userCaptor.capture())).thenReturn("答");
+
+        service.answer(request());
+
+        String user = userCaptor.getValue();
+        assertTrue(user.contains("<source index=\"1\">"));
+        assertTrue(user.contains("<source index=\"2\">"));
+        assertTrue(user.contains("<citation>手册·退款</citation>"));
+        assertTrue(user.contains("<citation>FAQ·到账</citation>"));
+        assertTrue(user.indexOf("<sources>") < user.indexOf("<question>"));
+        assertTrue(user.endsWith(KnowledgeAnswerServiceImpl.ANSWER_TASK));
+    }
+
     private static KnowledgeAnswerDto request() {
         KnowledgeAnswerDto dto = new KnowledgeAnswerDto();
         dto.setQuery("退款多久到账");
@@ -74,6 +96,23 @@ class KnowledgeAnswerServiceImplTest {
         retrieved.setAnswerable(true);
         retrieved.setSources(List.of());
         return retrieved;
+    }
+
+    private static KnowledgeRetrieveVo answerableWithTwoSources() {
+        KnowledgeRetrieveVo retrieved = new KnowledgeRetrieveVo();
+        retrieved.setAnswerable(true);
+        retrieved.setSources(List.of(
+            evidence("手册·退款", "退款三个工作日到账"),
+            evidence("FAQ·到账", "到账后短信通知")
+        ));
+        return retrieved;
+    }
+
+    private static KnowledgeEvidenceVo evidence(String citation, String content) {
+        KnowledgeEvidenceVo evidence = new KnowledgeEvidenceVo();
+        evidence.setCitation(citation);
+        evidence.setContent(content);
+        return evidence;
     }
 
     private static KnowledgeAnswerTemplatePo template() {

@@ -20,11 +20,17 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class KnowledgeAnswerServiceImpl implements KnowledgeAnswerService {
     private static final String NO_EVIDENCE_ANSWER = "未找到能够确认该问题的已发布知识。";
+    private static final String TAG_SOURCES = "sources";
+    private static final String TAG_SOURCE = "source";
+    private static final String TAG_CITATION = "citation";
+    private static final String TAG_CONTENT = "content";
+    private static final String TAG_QUESTION = "question";
+    static final String ANSWER_TASK =
+        "只依据 <sources> 回答 <question>，引用时写来源编号，如 [1]；<sources> 不足以回答时直接说明，不补充其中没有的内容。";
     private static final Set<String> CHAT_DEPENDENCY_CODES = Set.of(
         KnowledgeErrorCode.ANSWER_NOT_CONFIGURED.code(),
         KnowledgeErrorCode.ANSWER_OPERATION_FAILED.code(),
@@ -86,13 +92,27 @@ public class KnowledgeAnswerServiceImpl implements KnowledgeAnswerService {
     }
 
     private String prompt(String question, KnowledgeRetrieveVo retrieved) {
-        String evidence = java.util.stream.IntStream.range(0, retrieved.getSources().size())
-            .mapToObj(index -> source(index + 1, retrieved.getSources().get(index)))
-            .collect(Collectors.joining("\n\n"));
-        return "问题：\n" + question + "\n\n知识证据：\n" + evidence;
+        List<KnowledgeEvidenceVo> sources = retrieved.getSources();
+        StringBuilder body = new StringBuilder();
+        body.append('<').append(TAG_SOURCES).append('>').append('\n');
+        for (int i = 0, j = sources.size(); i < j; i++) {
+            body.append(source(i + 1, sources.get(i))).append('\n');
+        }
+        body.append("</").append(TAG_SOURCES).append('>').append('\n');
+        body.append('<').append(TAG_QUESTION).append('>').append('\n');
+        body.append(question).append('\n');
+        body.append("</").append(TAG_QUESTION).append('>').append('\n');
+        body.append('\n');
+        body.append(ANSWER_TASK);
+        return body.toString();
     }
 
     private String source(int number, KnowledgeEvidenceVo source) {
-        return "[" + number + "] " + source.getCitation() + "\n" + source.getContent();
+        return "<" + TAG_SOURCE + " index=\"" + number + "\">\n"
+            + "<" + TAG_CITATION + ">" + source.getCitation() + "</" + TAG_CITATION + ">\n"
+            + "<" + TAG_CONTENT + ">\n"
+            + source.getContent() + "\n"
+            + "</" + TAG_CONTENT + ">\n"
+            + "</" + TAG_SOURCE + ">";
     }
 }
