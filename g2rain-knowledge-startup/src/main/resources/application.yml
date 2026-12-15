@@ -51,6 +51,7 @@ g2rain:
       max-top-k: ${KNOWLEDGE_RETRIEVE_MAX_TOP_K:20}
       total-timeout-ms: ${KNOWLEDGE_RETRIEVE_TOTAL_TIMEOUT_MS:8000}
     answer:
+      temperature: ${KNOWLEDGE_ANSWER_TEMPERATURE:0}
       connect-timeout: ${KNOWLEDGE_ANSWER_CONNECT_TIMEOUT:5s}
       read-timeout: ${KNOWLEDGE_ANSWER_READ_TIMEOUT:60s}
     rerank:

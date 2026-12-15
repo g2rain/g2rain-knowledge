@@ -15,6 +15,8 @@ public class KnowledgeAnswerProperties {
     /** Full endpoint, for example {@code http://g2rain-model-nexus:8080/v1/chat/completions}. */
     private String url = "";
     private String modelName = "";
+    /** Sampling temperature sent with each chat request. */
+    private double temperature = 0;
     private Duration connectTimeout = Duration.ofSeconds(5);
     private Duration readTimeout = Duration.ofSeconds(60);
 }

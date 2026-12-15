@@ -31,7 +31,7 @@ public class ConfiguredKnowledgeChatClient implements KnowledgeChatClient {
                 .uri(properties.getUrl())
                 .body(new ChatRequest(properties.getModelName(), List.of(
                     new Message("system", systemPrompt),
-                    new Message("user", userPrompt))))
+                    new Message("user", userPrompt)), properties.getTemperature()))
                 .retrieve()
                 .body(ChatResponse.class);
             if (response == null || response.choices() == null || response.choices().isEmpty()
@@ -49,7 +49,7 @@ public class ConfiguredKnowledgeChatClient implements KnowledgeChatClient {
         return value == null || value.isBlank();
     }
 
-    record ChatRequest(String model, List<Message> messages) {
+    record ChatRequest(String model, List<Message> messages, double temperature) {
     }
 
     record Message(String role, String content) {

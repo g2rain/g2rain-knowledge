@@ -34,6 +34,7 @@ g2rain:
     answer:
       url: http://g2rain-model-nexus:8080/v1/chat/completions
       model-name:
+      temperature: 0
     rerank:
       enabled: true
       url: http://g2rain-model-nexus:8080/v1/rerank
