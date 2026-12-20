@@ -1,5 +1,7 @@
 package com.g2rain.knowledge.service.impl;
 
+import com.g2rain.knowledge.client.elasticsearch.ElasticsearchKnowledgeClient;
+import com.g2rain.knowledge.client.elasticsearch.ElasticsearchProperties;
 import com.g2rain.knowledge.client.milvus.MilvusKnowledgeClient;
 import com.g2rain.knowledge.client.milvus.MilvusProperties;
 import com.g2rain.knowledge.client.milvus.MilvusSearchCandidate;
@@ -8,7 +10,9 @@ import com.g2rain.knowledge.client.model.KnowledgeRerankClient;
 import com.g2rain.knowledge.client.model.KnowledgeRerankProperties;
 import com.g2rain.knowledge.client.model.RerankScore;
 import com.g2rain.knowledge.client.retrieve.KnowledgeRetrieveProperties;
+import com.g2rain.knowledge.dao.KnowledgeDomainDao;
 import com.g2rain.knowledge.dto.KnowledgeRetrieveDto;
+import com.g2rain.knowledge.ontology.OntologyQueryEnhancer;
 import com.g2rain.knowledge.service.KnowledgeAccessService;
 import com.g2rain.knowledge.service.KnowledgePublicEvidenceVerifier;
 import com.g2rain.knowledge.vo.KnowledgeEvidenceVo;
@@ -43,8 +47,12 @@ class KnowledgeRetrieveServiceImplRerankSwitchTest {
     @Mock private KnowledgeRerankClient knowledgeRerankClient;
     @Mock private MilvusKnowledgeClient milvusKnowledgeClient;
     @Mock private MilvusProperties milvusProperties;
+    @Mock private ElasticsearchKnowledgeClient elasticsearchKnowledgeClient;
+    @Mock private ElasticsearchProperties elasticsearchProperties;
     @Mock private KnowledgeRetrieveProperties retrieveProperties;
     @Mock private KnowledgeRerankProperties rerankProperties;
+    @Mock private KnowledgeDomainDao knowledgeDomainDao;
+    @Mock private OntologyQueryEnhancer ontologyQueryEnhancer;
     @InjectMocks private KnowledgeRetrieveServiceImpl service;
 
     @BeforeEach
@@ -52,11 +60,14 @@ class KnowledgeRetrieveServiceImplRerankSwitchTest {
         when(retrieveProperties.getTotalTimeoutMs()).thenReturn(8000L);
         when(retrieveProperties.getMaxTopK()).thenReturn(20);
         when(knowledgeAccessService.requireOrganId()).thenReturn(1L);
+        when(elasticsearchProperties.isEnabled()).thenReturn(false);
+        when(knowledgeDomainDao.selectDefaultByOrganId(1L)).thenReturn(null);
+        when(ontologyQueryEnhancer.enhanceOrOriginal(any(), any())).thenAnswer(inv -> inv.getArgument(0));
         when(embeddingClient.embed(anyList())).thenReturn(List.of(new float[] {0.1f}));
         when(milvusProperties.getCollectionName()).thenReturn("chunks");
         when(milvusKnowledgeClient.search(anyString(), anyLong(), anyBoolean(), any(), any(), any(), anyInt()))
             .thenReturn(List.of(new MilvusSearchCandidate(11L, 0.4f)));
-        when(knowledgePublicEvidenceVerifier.verifyCandidate(anyLong(), anyBoolean(), any()))
+        when(knowledgePublicEvidenceVerifier.verifyCandidate(anyLong(), anyBoolean(), any(MilvusSearchCandidate.class)))
             .thenReturn(Optional.of(evidence()));
     }
 

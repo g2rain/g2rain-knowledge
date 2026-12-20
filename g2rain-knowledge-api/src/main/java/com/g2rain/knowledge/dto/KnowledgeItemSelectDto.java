@@ -34,6 +34,9 @@ public class KnowledgeItemSelectDto extends BaseSelectListDto {
     @Schema(description = "知识分类标识")
     private Long categoryId;
 
+    @Schema(description = "业务领域标识")
+    private Long domainId;
+
     /**
      * 稳定业务键，如 refund_policy
      */

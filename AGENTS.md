@@ -7,8 +7,8 @@
 ## Boundaries
 
 - 本服务拥有知识接入、版本、审核、发布、检索编排、引用，以及基于可信证据的受控问答（`POST /knowledge/answer`）。
-- MySQL 是元数据与发布状态权威；Milvus 是可重建投影。
-- 不得向客户端暴露存储路径、Docling、Milvus collection 或模型供应商原始接口。
+- MySQL 是元数据与发布状态权威；检索投影现网为 Milvus，RQ-009 目标为 Elasticsearch（可重建）。活动需求见 `docs/project.yaml` 的 `activeRequirement` 与 [RQ-009 详细设计](docs/architecture/rq-009-detailed-design.md)。
+- 不得向客户端暴露存储路径、Docling、Milvus/ES 内部索引名或模型供应商原始接口。
 - 租户隔离统一依赖 Starter `@DataIsolation` / `organ_id`；入口鉴权假定由 Gateway 完成。凡经 Gateway 可达的调用方可访问本租户数据；不在本服务内实现细粒度能力点门禁或第二套隔离。
 - 检索须带租户过滤，且仅使用 MySQL 裁决的活动 revision。
 - 源文件、解析正文、Secret、Token 与租户数据不得进入 Git、日志、异常或测试快照。
@@ -16,4 +16,4 @@
 
 ## Documentation status
 
-v1.0.0 稳定版已发布，现有能力可私有部署使用；工程已实现三模块、知识生命周期、检索/受控问答、保存契约升级（RQ-005）与受控原文件下载（RQ-006）的后端主路径。发布与部署见版本说明和运维文档；外部依赖验证、恢复及部分任务可靠性延期项见 [docs/development/implementation-plan.md](docs/development/implementation-plan.md) §10 与 [docs/architecture/deviations.md](docs/architecture/deviations.md)。变更前确认 `docs/project.yaml` 的 `activeRequirement` 与验证记录。
+v1.0.0 稳定版已发布，现有能力可私有部署使用；工程已实现三模块、知识生命周期、检索/受控问答、保存契约升级（RQ-005）与受控原文件下载（RQ-006）的后端主路径。**RQ-009 P0 详细设计已冻结（待架构评审后编码）**，见 [rq-009-detailed-design.md](docs/architecture/rq-009-detailed-design.md) 与 [rq-009-implementation-plan.md](docs/development/rq-009-implementation-plan.md)。发布与部署见版本说明和运维文档；历史可靠性延期项见 [implementation-plan.md](docs/development/implementation-plan.md) 与 [deviations.md](docs/architecture/deviations.md)。

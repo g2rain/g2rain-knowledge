@@ -112,16 +112,46 @@ public interface KnowledgeTaskDao {
     @IgnoreIsolation
     List<KnowledgeTaskPo> selectListWithoutIsolation(KnowledgeTaskSelectDto selectDto);
 
+    /**
+     * 原子领取：PENDING 到期或 RUNNING 租约过期均可；成功后 lease_generation 自增。
+     */
     int claim(@Param("organId") Long organId, @Param("taskId") Long taskId, @Param("expectedVersion") Integer expectedVersion,
               @Param("workerId") String workerId, @Param("leaseExpireTime") LocalDateTime leaseExpireTime,
               @Param("now") LocalDateTime now);
 
+    @org.apache.ibatis.annotations.Update("""
+        UPDATE knowledge_task SET task_status='PENDING', available_time=DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 5 MINUTE),
+        lease_owner=NULL, lease_expire_time=NULL, version=version+1
+        WHERE organ_id=#{organId} AND id=#{taskId} AND task_status='RUNNING'
+        AND lease_owner=#{workerId} AND lease_generation=#{generation} AND delete_flag=0
+        """)
+    int deferAnnotation(@Param("organId") Long organId, @Param("taskId") Long taskId,
+                        @Param("workerId") String workerId, @Param("generation") long generation);
+
     int complete(@Param("organId") Long organId, @Param("taskId") Long taskId, @Param("workerId") String workerId,
+                 @Param("leaseGeneration") long leaseGeneration,
                  @Param("expectedVersion") Integer expectedVersion, @Param("now") LocalDateTime now);
 
     int fail(@Param("organId") Long organId, @Param("taskId") Long taskId, @Param("workerId") String workerId,
+             @Param("leaseGeneration") long leaseGeneration,
              @Param("expectedVersion") Integer expectedVersion, @Param("errorCode") String errorCode,
              @Param("errorSummary") String errorSummary, @Param("now") LocalDateTime now);
+
+    /**
+     * 按任务家族选取可领取候选（不含数据隔离时由调用方保证 organ 范围或使用 WithoutIsolation）。
+     */
+    List<KnowledgeTaskPo> selectClaimCandidates(@Param("organId") Long organId,
+                                                @Param("taskType") String taskType,
+                                                @Param("syncType") String syncType,
+                                                @Param("now") LocalDateTime now,
+                                                @Param("limit") int limit);
+
+    @IgnoreIsolation
+    List<KnowledgeTaskPo> selectClaimCandidatesWithoutIsolation(@Param("organId") Long organId,
+                                                                @Param("taskType") String taskType,
+                                                                @Param("syncType") String syncType,
+                                                                @Param("now") LocalDateTime now,
+                                                                @Param("limit") int limit);
 
     int retryFailed(@Param("organId") Long organId, @Param("taskId") Long taskId,
                     @Param("expectedVersion") Integer expectedVersion, @Param("availableTime") LocalDateTime availableTime,

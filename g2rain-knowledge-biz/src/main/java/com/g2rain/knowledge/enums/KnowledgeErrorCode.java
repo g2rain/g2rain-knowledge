@@ -58,7 +58,20 @@ public enum KnowledgeErrorCode implements ErrorCode {
     INVALID_VISIBILITY("knowledge.40013", "共享范围无效，仅支持 PRIVATE 或 PUBLIC"),
     VISIBILITY_VERSION_CONFLICT("knowledge.40920", "主题共享范围已被其他操作更新，请刷新后重试"),
     PUBLIC_WRITE_FORBIDDEN("knowledge.40921", "无权发布或更新公共知识"),
-    VISIBILITY_VIA_SAVE_FORBIDDEN("knowledge.40922", "共享范围请使用专用接口修改，禁止通用保存隐式变更");
+    VISIBILITY_VIA_SAVE_FORBIDDEN("knowledge.40922", "共享范围请使用专用接口修改，禁止通用保存隐式变更"),
+    DEFAULT_RESOURCE_IMMUTABLE("knowledge.40923", "系统默认分类或默认领域不可停用、删除或取消默认标识"),
+    DOMAIN_NOT_AVAILABLE("knowledge.40924", "业务领域不存在或不可用"),
+    PROJECTION_VERSION_STALE("knowledge.40925", "投影版本过期，拒绝覆盖更新"),
+    TAG_FILTER_REMOVED("knowledge.40014", "标签筛选已移除，请勿再传 allTagCodes/anyTagCodes"),
+    TAG_WRITE_REMOVED("knowledge.40015", "人工标签已移除，请勿再写入 tags"),
+    TAG_API_REMOVED("knowledge.40016", "标签管理接口已下线"),
+    IMPORT_IDEMPOTENCY_REQUIRED("knowledge.40017", "直接导入必须提供幂等键"),
+    IMPORT_NAME_CONFLICT("knowledge.40926", "同名知识已存在且内容不同，请另建主题或使用版本更新入口"),
+    IMPORT_CONTENT_DUPLICATE("knowledge.40927", "检测到相同内容的已有知识，未强制合并"),
+    DOMAIN_VERSION_CONFLICT("knowledge.40928", "业务领域已被其他操作更新，请刷新后重试"),
+    DOMAIN_BIND_REQUIRED("knowledge.40018", "绑定本体须提供 ontologyCode"),
+    ANNOTATION_VERSION_CONFLICT("knowledge.40930", "标注批次已变更，请重试"),
+    DOMAIN_HAS_ITEMS("knowledge.40929", "领域下仍有知识主题，禁止删除");
 
     private final String code;
     private final String messageTemplate;

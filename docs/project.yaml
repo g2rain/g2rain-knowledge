@@ -47,7 +47,7 @@ ownership:
     - 基于可信证据与服务端模板的受控问答（POST /knowledge/answer）
   excludes:
     - Agent Runtime 的会话编排与多轮对话状态（本服务不持有会话）
-    - Docling、Embedding、Rerank、Milvus 和 MySQL 的基础设施生命周期
+    - Docling、Embedding、Rerank、Milvus、Elasticsearch（RQ-009）和 MySQL 的基础设施生命周期
     - 外部模型的训练、模型权重和模型账号生命周期
 
 implementationBaseline:
@@ -64,22 +64,28 @@ intendedRuntime:
   storage: local persistent disk
   metadataStore: MySQL
   vectorStore: Milvus
+  searchStorePlanned: Elasticsearch
+  runtimeNote: RQ-009 二次确认已通过；P1 起 deploy 使用 g2rain/elasticsearch-smartcn（analysis-smartcn）；迁移完成前现网检索仍可为 Milvus；全新部署可仅 ES
   parser: Docling Serve
   dependencies:
     - Model Nexus embeddings（POST /v1/embeddings）
     - Model Nexus rerank（POST /v1/rerank）
     - Model Nexus chat completions（受控问答，POST /v1/chat/completions）
     - g2rain-deploy internal network
+    - g2rain-ontology semantic APIs（可选，本体模式）
 
 publicContracts:
   - POST /knowledge/retrieve
   - POST /knowledge/answer
+  - POST /knowledge/search
 plannedConfiguration:
   - KNOWLEDGE_STORAGE_ROOT
   - DOCLING_BASE_URL
   - MILVUS_URI
   - MILVUS_TOKEN
   - KNOWLEDGE_MILVUS_COLLECTION
+  - ELASTICSEARCH_URI
+  - KNOWLEDGE_ES_INDEX_ALIAS
   - MYSQL_HOST
   - MYSQL_PORT
   - MODEL_NEXUS_BASE_URL
@@ -93,6 +99,7 @@ plannedConfiguration:
   - KNOWLEDGE_RETRIEVE_DEFAULT_TOP_K
   - KNOWLEDGE_RETRIEVE_MAX_TOP_K
   - KNOWLEDGE_RETRIEVE_TOTAL_TIMEOUT_MS
+  - KNOWLEDGE_ONTOLOGY_BASE_URL
 
 commands:
   moduleTest: mvn -pl g2rain-knowledge-biz -am test
@@ -108,7 +115,7 @@ verification:
 documentation:
   entry: docs/index.md
   agentEntry: AGENTS.md
-  activeRequirement: docs/requirements/RQ-008-public-knowledge-sharing.md
+  activeRequirement: docs/requirements/RQ-009-knowledge-hybrid-retrieval.md
 
 
 release:

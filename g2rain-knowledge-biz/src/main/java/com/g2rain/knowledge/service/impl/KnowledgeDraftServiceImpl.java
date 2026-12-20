@@ -12,7 +12,7 @@ import com.g2rain.knowledge.dao.KnowledgeRevisionDao;
 import com.g2rain.knowledge.dao.po.KnowledgeItemPo;
 import com.g2rain.knowledge.dao.po.KnowledgeRevisionPo;
 import com.g2rain.knowledge.domain.KnowledgeRevisionStateMachine;
-import com.g2rain.knowledge.domain.KnowledgeTagPolicy;
+import com.g2rain.knowledge.domain.KnowledgeTagRequestGuard;
 import com.g2rain.knowledge.dto.KnowledgeCreateDto;
 import com.g2rain.knowledge.dto.KnowledgeDraftCreateDto;
 import com.g2rain.knowledge.dto.KnowledgeDraftEditDto;
@@ -23,10 +23,10 @@ import com.g2rain.knowledge.enums.KnowledgeRevisionStatus;
 import com.g2rain.knowledge.enums.KnowledgeSourceType;
 import com.g2rain.knowledge.enums.KnowledgeVisibility;
 import com.g2rain.knowledge.service.KnowledgeAccessService;
+import com.g2rain.knowledge.service.KnowledgeDefaultResourceService;
 import com.g2rain.knowledge.service.KnowledgeDraftService;
 import com.g2rain.knowledge.service.KnowledgeDraftTxService;
 import com.g2rain.knowledge.service.KnowledgeSaveSupport;
-import com.g2rain.knowledge.service.KnowledgeTagGovernanceService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,32 +53,38 @@ public class KnowledgeDraftServiceImpl implements KnowledgeDraftService {
     @Resource
     private KnowledgeRevisionStateMachine revisionStateMachine;
     @Resource
-    private KnowledgeTagPolicy knowledgeTagPolicy;
-    @Resource
-    private KnowledgeTagGovernanceService knowledgeTagGovernanceService;
-    @Resource
     private KnowledgeStorageClient knowledgeStorageClient;
     @Resource
     private KnowledgeDraftTxService knowledgeDraftTxService;
     @Resource
     private KnowledgeSaveSupport knowledgeSaveSupport;
+    @Resource
+    private KnowledgeDefaultResourceService knowledgeDefaultResourceService;
 
     @Override
     public Long createKnowledge(KnowledgeCreateDto dto) {
         Long organId = knowledgeAccessService.requireOrganId();
-        knowledgeSaveSupport.validateCategory(organId, dto.getCategoryId());
+        var defaultDomain = knowledgeDefaultResourceService.ensureDefaultDomain(organId);
+        Long categoryId = dto.getCategoryId();
+        if (categoryId == null) {
+            categoryId = knowledgeDefaultResourceService.ensureDefaultCategory(organId).getId();
+        } else {
+            knowledgeSaveSupport.validateCategory(organId, categoryId);
+        }
         LocalDateTime now = Moments.now();
         KnowledgeItemPo item = new KnowledgeItemPo();
         item.setId(idGenerator.generateId());
         item.setOrganId(organId);
-        item.setCategoryId(dto.getCategoryId());
+        item.setCategoryId(categoryId);
+        item.setDomainId(defaultDomain.getId());
+        item.setProjectionVersion(0L);
         item.setKnowledgeKey(dto.getKnowledgeKey());
         item.setKnowledgeName(dto.getKnowledgeName());
         item.setKnowledgeType(dto.getKnowledgeType());
         item.setStatus(KnowledgeEnablementStatus.ACTIVE.name());
         item.setDescription(dto.getDescription());
         item.setPriority(Objects.requireNonNullElse(dto.getPriority(), 0));
-        item.setTagsJson(knowledgeTagPolicy.asJson(knowledgeTagGovernanceService.validateDraftTags(dto.getTags())));
+        KnowledgeTagRequestGuard.rejectNonEmptyWriteTags(dto.getTags());
         item.setVisibility(KnowledgeVisibility.PRIVATE.name());
         item.setCreateUserId(knowledgeAccessService.requireUserId());
         item.setCreateTime(now);
@@ -105,6 +111,7 @@ public class KnowledgeDraftServiceImpl implements KnowledgeDraftService {
         revision.setRevisionStatus(KnowledgeRevisionStatus.DRAFT.name());
         revision.setChunkCount(0);
         revision.setIndexStatus(PENDING);
+        revision.setAnnotationGeneration(0L);
         revision.setCreateUserId(knowledgeAccessService.requireUserId());
         revision.setCreateTime(now);
         revision.setUpdateTime(now);

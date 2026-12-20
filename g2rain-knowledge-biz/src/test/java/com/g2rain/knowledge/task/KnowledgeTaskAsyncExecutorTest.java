@@ -35,11 +35,19 @@ class KnowledgeTaskAsyncExecutorTest {
     void claimsTaskInsidePersistedOrganScope() {
         when(knowledgeTaskDao.selectByIdWithoutIsolation(8L)).thenReturn(task(1L));
         when(knowledgeTaskDao.selectById(8L)).thenReturn(task(1L));
-        when(knowledgeTaskDao.claim(eq(1L), eq(8L), eq(2), any(), any(), any())).thenReturn(1);
+        when(knowledgeTaskDao.claim(eq(1L), eq(8L), eq(2), any(), any(), any())).thenAnswer(invocation -> {
+            KnowledgeTaskPo leased = task(1L);
+            leased.setLeaseOwner(invocation.getArgument(3));
+            leased.setLeaseGeneration(1L);
+            leased.setVersion(3);
+            when(knowledgeTaskDao.selectById(8L)).thenReturn(leased);
+            return 1;
+        });
 
         executor.execute(new KnowledgeTaskRequestedEvent(8L));
 
         verify(knowledgeTaskDao).claim(eq(1L), eq(8L), eq(2), any(), any(), any());
+        // non-PROCESS type INDEX is skipped after claim
         verify(knowledgeRevisionDao, never()).selectById(any());
     }
 
@@ -61,4 +69,5 @@ class KnowledgeTaskAsyncExecutorTest {
         task.setTaskType("INDEX");
         return task;
     }
+
 }

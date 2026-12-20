@@ -2,6 +2,7 @@ package com.g2rain.knowledge.service;
 
 import com.g2rain.common.model.PageData;
 import com.g2rain.common.model.PageSelectListDto;
+import com.g2rain.knowledge.dto.KnowledgeDirectImportOptionsDto;
 import com.g2rain.knowledge.dto.KnowledgeImportOptionsDto;
 import com.g2rain.knowledge.dto.KnowledgeItemDto;
 import com.g2rain.knowledge.dto.KnowledgeItemSelectDto;
@@ -71,4 +72,9 @@ public interface KnowledgeItemService {
      * Attach source files to existing DOCUMENT topics (PDF / Markdown / HTML).
      */
     KnowledgeImportResultVo importFiles(KnowledgeImportOptionsDto options, List<MultipartFile> files);
+
+    /**
+     * Direct import: create one DOCUMENT topic + FILE draft per file.
+     */
+    KnowledgeImportResultVo importDirect(KnowledgeDirectImportOptionsDto options, List<MultipartFile> files);
 }

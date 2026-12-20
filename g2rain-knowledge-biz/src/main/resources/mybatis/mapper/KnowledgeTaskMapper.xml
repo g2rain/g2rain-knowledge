@@ -12,14 +12,25 @@
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
         <!-- 业务字段（其他自定义字段） -->
         <result column="organ_id" property="organId" jdbcType="BIGINT"/>
+        <result column="knowledge_id" property="knowledgeId" jdbcType="BIGINT"/>
         <result column="revision_id" property="revisionId" jdbcType="BIGINT"/>
         <result column="task_type" property="taskType" jdbcType="VARCHAR"/>
+        <result column="sync_type" property="syncType" jdbcType="VARCHAR"/>
+        <result column="projection_version" property="projectionVersion" jdbcType="BIGINT"/>
+        <result column="annotation_generation" property="annotationGeneration" jdbcType="BIGINT"/>
+        <result column="parse_status" property="parseStatus" jdbcType="VARCHAR"/>
+        <result column="embedding_status" property="embeddingStatus" jdbcType="VARCHAR"/>
+        <result column="annotation_status" property="annotationStatus" jdbcType="VARCHAR"/>
+        <result column="index_status" property="indexStatus" jdbcType="VARCHAR"/>
         <result column="task_status" property="taskStatus" jdbcType="VARCHAR"/>
         <result column="idempotency_key" property="idempotencyKey" jdbcType="VARCHAR"/>
+        <result column="input_snapshot" property="inputSnapshot" jdbcType="VARCHAR"/>
         <result column="attempt_no" property="attemptNo" jdbcType="INTEGER"/>
         <result column="available_time" property="availableTime" jdbcType="TIMESTAMP"/>
         <result column="lease_owner" property="leaseOwner" jdbcType="VARCHAR"/>
         <result column="lease_expire_time" property="leaseExpireTime" jdbcType="TIMESTAMP"/>
+        <result column="lease_generation" property="leaseGeneration" jdbcType="BIGINT"/>
+        <result column="cancel_requested" property="cancelRequested" jdbcType="TINYINT"/>
         <result column="provider_name" property="providerName" jdbcType="VARCHAR"/>
         <result column="model_name" property="modelName" jdbcType="VARCHAR"/>
         <result column="trace_id" property="traceId" jdbcType="VARCHAR"/>
@@ -135,21 +146,28 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, revision_id, task_type, task_status, idempotency_key, attempt_no, available_time, lease_owner, lease_expire_time, provider_name, model_name, trace_id, started_time, finished_time, error_code, error_summary,
-        <!-- deleteFlag字段（如果存在） -->
+        organ_id, knowledge_id, revision_id, task_type, sync_type, projection_version, annotation_generation,
+        parse_status, embedding_status, annotation_status, index_status,
+        task_status, idempotency_key, input_snapshot, attempt_no, available_time, lease_owner, lease_expire_time,
+        lease_generation, cancel_requested, provider_name, model_name, trace_id, started_time, finished_time,
+        error_code, error_summary,
         delete_flag,
-        <!-- version字段（如果存在） -->
         version
         ) VALUES (
-        <!-- 主键值（自增主键不包含） -->
         #{id, jdbcType=BIGINT},
-        <!-- 基础字段值 -->
         #{createTime, jdbcType=TIMESTAMP}, #{updateTime, jdbcType=TIMESTAMP},
-        <!-- 业务字段值 -->
-        #{organId, jdbcType=BIGINT}, #{revisionId, jdbcType=BIGINT}, #{taskType, jdbcType=VARCHAR}, #{taskStatus, jdbcType=VARCHAR}, #{idempotencyKey, jdbcType=VARCHAR}, #{attemptNo, jdbcType=INTEGER}, #{availableTime, jdbcType=TIMESTAMP}, #{leaseOwner, jdbcType=VARCHAR}, #{leaseExpireTime, jdbcType=TIMESTAMP}, #{providerName, jdbcType=VARCHAR}, #{modelName, jdbcType=VARCHAR}, #{traceId, jdbcType=VARCHAR}, #{startedTime, jdbcType=TIMESTAMP}, #{finishedTime, jdbcType=TIMESTAMP}, #{errorCode, jdbcType=VARCHAR}, #{errorSummary, jdbcType=VARCHAR},
-        <!-- deleteFlag字段值（如果存在，设置默认值为0） -->
+        #{organId, jdbcType=BIGINT}, #{knowledgeId, jdbcType=BIGINT}, #{revisionId, jdbcType=BIGINT},
+        #{taskType, jdbcType=VARCHAR}, #{syncType, jdbcType=VARCHAR}, #{projectionVersion, jdbcType=BIGINT},
+        #{annotationGeneration, jdbcType=BIGINT}, #{parseStatus, jdbcType=VARCHAR}, #{embeddingStatus, jdbcType=VARCHAR},
+        #{annotationStatus, jdbcType=VARCHAR}, #{indexStatus, jdbcType=VARCHAR},
+        #{taskStatus, jdbcType=VARCHAR}, #{idempotencyKey, jdbcType=VARCHAR}, #{inputSnapshot, jdbcType=VARCHAR},
+        #{attemptNo, jdbcType=INTEGER}, #{availableTime, jdbcType=TIMESTAMP}, #{leaseOwner, jdbcType=VARCHAR},
+        #{leaseExpireTime, jdbcType=TIMESTAMP},
+        COALESCE(#{leaseGeneration, jdbcType=BIGINT}, 0), COALESCE(#{cancelRequested, jdbcType=TINYINT}, 0),
+        #{providerName, jdbcType=VARCHAR}, #{modelName, jdbcType=VARCHAR}, #{traceId, jdbcType=VARCHAR},
+        #{startedTime, jdbcType=TIMESTAMP}, #{finishedTime, jdbcType=TIMESTAMP},
+        #{errorCode, jdbcType=VARCHAR}, #{errorSummary, jdbcType=VARCHAR},
         0,
-        <!-- version字段值（如果存在，设置默认值为0） -->
         0
         )
     </sql>
@@ -166,17 +184,44 @@
             <if test="organId != null">
                 organ_id = #{organId, jdbcType=BIGINT},
             </if>
+            <if test="knowledgeId != null">
+                knowledge_id = #{knowledgeId, jdbcType=BIGINT},
+            </if>
             <if test="revisionId != null">
                 revision_id = #{revisionId, jdbcType=BIGINT},
             </if>
             <if test="taskType != null">
                 task_type = #{taskType, jdbcType=VARCHAR},
             </if>
+            <if test="syncType != null">
+                sync_type = #{syncType, jdbcType=VARCHAR},
+            </if>
+            <if test="projectionVersion != null">
+                projection_version = #{projectionVersion, jdbcType=BIGINT},
+            </if>
+            <if test="annotationGeneration != null">
+                annotation_generation = #{annotationGeneration, jdbcType=BIGINT},
+            </if>
+            <if test="parseStatus != null">
+                parse_status = #{parseStatus, jdbcType=VARCHAR},
+            </if>
+            <if test="embeddingStatus != null">
+                embedding_status = #{embeddingStatus, jdbcType=VARCHAR},
+            </if>
+            <if test="annotationStatus != null">
+                annotation_status = #{annotationStatus, jdbcType=VARCHAR},
+            </if>
+            <if test="indexStatus != null">
+                index_status = #{indexStatus, jdbcType=VARCHAR},
+            </if>
             <if test="taskStatus != null">
                 task_status = #{taskStatus, jdbcType=VARCHAR},
             </if>
             <if test="idempotencyKey != null">
                 idempotency_key = #{idempotencyKey, jdbcType=VARCHAR},
+            </if>
+            <if test="inputSnapshot != null">
+                input_snapshot = #{inputSnapshot, jdbcType=VARCHAR},
             </if>
             <if test="attemptNo != null">
                 attempt_no = #{attemptNo, jdbcType=INTEGER},
@@ -189,6 +234,12 @@
             </if>
             <if test="leaseExpireTime != null">
                 lease_expire_time = #{leaseExpireTime, jdbcType=TIMESTAMP},
+            </if>
+            <if test="leaseGeneration != null">
+                lease_generation = #{leaseGeneration, jdbcType=BIGINT},
+            </if>
+            <if test="cancelRequested != null">
+                cancel_requested = #{cancelRequested, jdbcType=TINYINT},
             </if>
             <if test="providerName != null">
                 provider_name = #{providerName, jdbcType=VARCHAR},
@@ -393,17 +444,44 @@
             <if test="organId != null">
                 organ_id = #{organId, jdbcType=BIGINT},
             </if>
+            <if test="knowledgeId != null">
+                knowledge_id = #{knowledgeId, jdbcType=BIGINT},
+            </if>
             <if test="revisionId != null">
                 revision_id = #{revisionId, jdbcType=BIGINT},
             </if>
             <if test="taskType != null">
                 task_type = #{taskType, jdbcType=VARCHAR},
             </if>
+            <if test="syncType != null">
+                sync_type = #{syncType, jdbcType=VARCHAR},
+            </if>
+            <if test="projectionVersion != null">
+                projection_version = #{projectionVersion, jdbcType=BIGINT},
+            </if>
+            <if test="annotationGeneration != null">
+                annotation_generation = #{annotationGeneration, jdbcType=BIGINT},
+            </if>
+            <if test="parseStatus != null">
+                parse_status = #{parseStatus, jdbcType=VARCHAR},
+            </if>
+            <if test="embeddingStatus != null">
+                embedding_status = #{embeddingStatus, jdbcType=VARCHAR},
+            </if>
+            <if test="annotationStatus != null">
+                annotation_status = #{annotationStatus, jdbcType=VARCHAR},
+            </if>
+            <if test="indexStatus != null">
+                index_status = #{indexStatus, jdbcType=VARCHAR},
+            </if>
             <if test="taskStatus != null">
                 task_status = #{taskStatus, jdbcType=VARCHAR},
             </if>
             <if test="idempotencyKey != null">
                 idempotency_key = #{idempotencyKey, jdbcType=VARCHAR},
+            </if>
+            <if test="inputSnapshot != null">
+                input_snapshot = #{inputSnapshot, jdbcType=VARCHAR},
             </if>
             <if test="attemptNo != null">
                 attempt_no = #{attemptNo, jdbcType=INTEGER},
@@ -416,6 +494,12 @@
             </if>
             <if test="leaseExpireTime != null">
                 lease_expire_time = #{leaseExpireTime, jdbcType=TIMESTAMP},
+            </if>
+            <if test="leaseGeneration != null">
+                lease_generation = #{leaseGeneration, jdbcType=BIGINT},
+            </if>
+            <if test="cancelRequested != null">
+                cancel_requested = #{cancelRequested, jdbcType=TINYINT},
             </if>
             <if test="providerName != null">
                 provider_name = #{providerName, jdbcType=VARCHAR},
@@ -487,24 +571,72 @@
     </select>
 
     <update id="claim">
-        UPDATE knowledge_task SET task_status = 'RUNNING', lease_owner = #{workerId},
-        lease_expire_time = #{leaseExpireTime}, started_time = #{now}, update_time = #{now}, version = version + 1
-        WHERE id = #{taskId} AND organ_id = #{organId, jdbcType=BIGINT} AND version = #{expectedVersion} AND task_status = 'PENDING'
-        AND available_time &lt;= #{now} AND (delete_flag = 0 OR delete_flag IS NULL)
+        UPDATE knowledge_task
+        SET task_status = 'RUNNING',
+            lease_owner = #{workerId},
+            lease_expire_time = #{leaseExpireTime},
+            lease_generation = COALESCE(lease_generation, 0) + 1,
+            attempt_no = COALESCE(attempt_no, 0) + 1,
+            started_time = #{now},
+            update_time = #{now},
+            version = version + 1
+        WHERE id = #{taskId}
+          AND organ_id = #{organId, jdbcType=BIGINT}
+          AND version = #{expectedVersion}
+          AND (delete_flag = 0 OR delete_flag IS NULL)
+          AND (cancel_requested = 0 OR cancel_requested IS NULL)
+          AND (
+            (task_status = 'PENDING' AND available_time &lt;= #{now})
+            OR (task_status = 'RUNNING' AND lease_expire_time IS NOT NULL AND lease_expire_time &lt; #{now})
+          )
     </update>
 
     <update id="complete">
         UPDATE knowledge_task SET task_status = 'SUCCESS', finished_time = #{now}, update_time = #{now}, version = version + 1
         WHERE id = #{taskId} AND organ_id = #{organId, jdbcType=BIGINT} AND version = #{expectedVersion} AND task_status = 'RUNNING'
-        AND lease_owner = #{workerId} AND (delete_flag = 0 OR delete_flag IS NULL)
+        AND lease_owner = #{workerId} AND lease_generation = #{leaseGeneration}
+        AND (delete_flag = 0 OR delete_flag IS NULL)
     </update>
 
     <update id="fail">
         UPDATE knowledge_task SET task_status = 'FAILED', error_code = #{errorCode}, error_summary = #{errorSummary},
         finished_time = #{now}, update_time = #{now}, version = version + 1
         WHERE id = #{taskId} AND organ_id = #{organId, jdbcType=BIGINT} AND version = #{expectedVersion} AND task_status = 'RUNNING'
-        AND lease_owner = #{workerId} AND (delete_flag = 0 OR delete_flag IS NULL)
+        AND lease_owner = #{workerId} AND lease_generation = #{leaseGeneration}
+        AND (delete_flag = 0 OR delete_flag IS NULL)
     </update>
+
+    <sql id="claimCandidatesBody">
+        SELECT *
+        FROM knowledge_task
+        WHERE (delete_flag = 0 OR delete_flag IS NULL)
+          AND (cancel_requested = 0 OR cancel_requested IS NULL)
+          <if test="organId != null">
+              AND organ_id = #{organId, jdbcType=BIGINT}
+          </if>
+          AND task_type = #{taskType, jdbcType=VARCHAR}
+          <choose>
+              <when test="syncType != null">
+                  AND sync_type = #{syncType, jdbcType=VARCHAR}
+              </when>
+              <otherwise>
+                  AND sync_type IS NULL
+              </otherwise>
+          </choose>
+          AND (
+            (task_status = 'PENDING' AND available_time &lt;= #{now})
+            OR (task_status = 'RUNNING' AND lease_expire_time IS NOT NULL AND lease_expire_time &lt; #{now})
+          )
+        ORDER BY available_time ASC, id ASC
+        LIMIT #{limit}
+    </sql>
+
+    <select id="selectClaimCandidates" resultMap="BaseResultMap">
+        <include refid="claimCandidatesBody"/>
+    </select>
+    <select id="selectClaimCandidatesWithoutIsolation" resultMap="BaseResultMap">
+        <include refid="claimCandidatesBody"/>
+    </select>
     <update id="retryFailed">
         UPDATE knowledge_task
         SET task_status = 'PENDING',

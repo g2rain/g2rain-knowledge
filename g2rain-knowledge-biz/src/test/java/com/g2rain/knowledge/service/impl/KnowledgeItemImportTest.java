@@ -64,13 +64,12 @@ class KnowledgeItemImportTest {
         when(knowledgeDraftService.createDraft(any(KnowledgeDraftCreateDto.class))).thenReturn(22L);
 
         String csv = """
-            knowledge_key,knowledge_name,description,priority,tags,category_code
-            policy_doc,Policy Doc,desc,3,g2rain;policy,knowledge
+            knowledge_key,knowledge_name,description,priority,category_code
+            policy_doc,Policy Doc,desc,3,knowledge
             """;
         MockMultipartFile file = new MockMultipartFile("file", "items.csv", "text/csv",
             csv.getBytes(StandardCharsets.UTF_8));
         KnowledgeImportOptionsDto options = new KnowledgeImportOptionsDto();
-        options.setTags(List.of("ignored_form_tag"));
         options.setCategoryId(99L);
 
         KnowledgeImportResultVo result = service.importItems(options, file);
@@ -81,7 +80,6 @@ class KnowledgeItemImportTest {
         assertEquals("policy_doc", createCaptor.getValue().getKnowledgeKey());
         assertEquals("DOCUMENT", createCaptor.getValue().getKnowledgeType());
         assertEquals(3, createCaptor.getValue().getPriority());
-        assertEquals(List.of("g2rain", "policy"), createCaptor.getValue().getTags());
         assertEquals(88L, createCaptor.getValue().getCategoryId());
         ArgumentCaptor<KnowledgeDraftCreateDto> draftCaptor = ArgumentCaptor.forClass(KnowledgeDraftCreateDto.class);
         verify(knowledgeDraftService).createDraft(draftCaptor.capture());
@@ -114,16 +112,7 @@ class KnowledgeItemImportTest {
     }
 
     @Test
-    void importFaqWritesTagsToItem() {
-        when(knowledgeAccessService.requireOrganId()).thenReturn(1L);
-        when(knowledgeItemDao.selectList(any())).thenReturn(List.of());
-        when(knowledgeDraftService.createKnowledge(any(KnowledgeCreateDto.class))).thenReturn(11L);
-        when(knowledgeDraftService.createDraft(any(KnowledgeDraftCreateDto.class))).thenReturn(22L);
-        KnowledgeRevisionPo created = new KnowledgeRevisionPo();
-        created.setId(22L);
-        created.setVersion(0);
-        when(knowledgeRevisionDao.selectById(22L)).thenReturn(created);
-
+    void importFaqRejectsLegacyTags() {
         String csv = """
             knowledge_key,knowledge_name,faq_question,faq_answer,priority
             hello_faq,Hello,Q,A,2
@@ -133,14 +122,8 @@ class KnowledgeItemImportTest {
         KnowledgeImportOptionsDto options = new KnowledgeImportOptionsDto();
         options.setTags(List.of("faq_tag"));
 
-        KnowledgeImportResultVo result = service.importFaq(options, file);
-
-        assertEquals(1, result.getSuccessCount());
-        ArgumentCaptor<KnowledgeCreateDto> createCaptor = ArgumentCaptor.forClass(KnowledgeCreateDto.class);
-        verify(knowledgeDraftService).createKnowledge(createCaptor.capture());
-        assertEquals(List.of("faq_tag"), createCaptor.getValue().getTags());
-        assertEquals(2, createCaptor.getValue().getPriority());
-        verify(knowledgeDraftService).editFaq(any(KnowledgeFaqEditDto.class));
+        org.junit.jupiter.api.Assertions.assertThrows(com.g2rain.common.exception.BusinessException.class, () -> service.importFaq(options, file));
+        verify(knowledgeDraftService, never()).createKnowledge(any());
     }
 
     @Test

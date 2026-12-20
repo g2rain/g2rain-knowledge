@@ -9,6 +9,8 @@ import com.g2rain.common.utils.Asserts;
 import com.g2rain.common.utils.Moments;
 import com.g2rain.common.validation.Validations;
 import com.g2rain.knowledge.converter.KnowledgeReleaseConverter;
+import com.g2rain.knowledge.client.elasticsearch.ElasticsearchKnowledgeClient;
+import com.g2rain.knowledge.client.elasticsearch.ElasticsearchProperties;
 import com.g2rain.knowledge.client.milvus.MilvusKnowledgeClient;
 import com.g2rain.knowledge.client.milvus.MilvusProperties;
 import com.g2rain.knowledge.dao.KnowledgeItemDao;
@@ -27,6 +29,7 @@ import com.g2rain.knowledge.enums.KnowledgeRevisionStatus;
 import com.g2rain.knowledge.enums.KnowledgeVisibility;
 import com.g2rain.knowledge.service.KnowledgeAccessService;
 import com.g2rain.knowledge.service.KnowledgeReleaseService;
+import com.g2rain.knowledge.task.KnowledgeSyncTaskService;
 import com.g2rain.knowledge.vo.KnowledgeReleaseVo;
 import com.g2rain.mybatis.pagination.PageContext;
 import com.g2rain.mybatis.pagination.model.Page;
@@ -34,6 +37,7 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,7 +69,16 @@ public class KnowledgeReleaseServiceImpl implements KnowledgeReleaseService {
     @Resource
     private MilvusProperties milvusProperties;
     @Resource
+    private ElasticsearchKnowledgeClient elasticsearchKnowledgeClient;
+    @Resource
+    private ElasticsearchProperties elasticsearchProperties;
+    @Resource
     private KnowledgePublicWriteGuard knowledgePublicWriteGuard;
+    @Resource
+    private KnowledgeSyncTaskService knowledgeSyncTaskService;
+
+    @Value("${g2rain.knowledge.tasks.scheduler.enabled:false}")
+    private boolean schedulerEnabled;
 
     private IdGenerator idGenerator;
 
@@ -161,13 +174,9 @@ public class KnowledgeReleaseServiceImpl implements KnowledgeReleaseService {
             knowledgePublicWriteGuard.requireIfPublic(theme.getVisibility());
         }
         Long previousRevisionId = release.getActiveRevisionId();
-
-        // One Milvus round-trip: searchable=true + theme visibility (avoids double Flush under rate=0.1).
         String visibility = theme == null
             ? "PRIVATE"
             : KnowledgeVisibility.parse(theme.getVisibility()).name();
-        milvusKnowledgeClient.enablePublishedRevision(
-            milvusProperties.getCollectionName(), target.getOrganId(), target.getId(), visibility);
 
         LocalDateTime now = Moments.now();
         KnowledgeReleasePo releaseUpdate = new KnowledgeReleasePo();
@@ -184,22 +193,71 @@ public class KnowledgeReleaseServiceImpl implements KnowledgeReleaseService {
         }
 
         updateRevisionStatus(target, target.getVersion(), KnowledgeRevisionStatus.PUBLISHED.name(), now);
+
+        long enableVersion = bumpProjectionVersion(theme);
+        enqueueOrApplyProjection(target.getOrganId(), release.getKnowledgeId(), target.getId(),
+            enableVersion, visibility, true);
+
         if (previousRevisionId != null && !previousRevisionId.equals(target.getId())) {
             KnowledgeRevisionPo previous = knowledgeRevisionDao.selectById(previousRevisionId);
             if (previous != null) {
                 knowledgeAccessService.assertSameOrgan(previous.getOrganId());
                 updateRevisionStatus(previous, previous.getVersion(), KnowledgeRevisionStatus.DEPRECATED.name(), now);
-                // Best-effort: MySQL already switched; do not fail publish if old Milvus projection lags.
+                KnowledgeItemPo latestTheme = knowledgeItemDao.selectById(release.getKnowledgeId());
+                long disableVersion = bumpProjectionVersion(latestTheme);
                 try {
-                    milvusKnowledgeClient.setSearchable(
-                        milvusProperties.getCollectionName(), target.getOrganId(), previousRevisionId, false);
+                    enqueueOrApplyProjection(target.getOrganId(), release.getKnowledgeId(), previousRevisionId,
+                        disableVersion, visibility, false);
                 } catch (RuntimeException exception) {
-                    log.warn("disable previous milvus revision failed after publish: organId={}, previousRevisionId={}, reason={}",
+                    log.warn("disable previous revision projection failed after publish: organId={}, previousRevisionId={}, reason={}",
                         target.getOrganId(), previousRevisionId, exception.getMessage());
                 }
             }
         }
         return release.getId();
+    }
+
+    private long bumpProjectionVersion(KnowledgeItemPo theme) {
+        if (theme == null || theme.getId() == null) {
+            return 1L;
+        }
+        long next = (theme.getProjectionVersion() == null ? 0L : theme.getProjectionVersion()) + 1L;
+        KnowledgeItemPo bump = new KnowledgeItemPo();
+        bump.setId(theme.getId());
+        bump.setVersion(theme.getVersion());
+        bump.setProjectionVersion(next);
+        bump.setUpdateTime(Moments.now());
+        if (knowledgeItemDao.updateByVersion(bump) != 1) {
+            throw new BusinessException(KnowledgeErrorCode.RELEASE_VERSION_CONFLICT);
+        }
+        theme.setProjectionVersion(next);
+        theme.setVersion(theme.getVersion() == null ? 1 : theme.getVersion() + 1);
+        return next;
+    }
+
+    private void enqueueOrApplyProjection(Long organId, Long knowledgeId, Long revisionId,
+                                          long projectionVersion, String visibility, boolean searchable) {
+        knowledgeSyncTaskService.enqueueProjection(
+            organId, knowledgeId, revisionId, projectionVersion, visibility, searchable);
+        if (schedulerEnabled) {
+            return;
+        }
+        // 调度器关闭时同步落地，避免任务永久挂起。
+        if (elasticsearchProperties.isEnabled()) {
+            if (searchable) {
+                elasticsearchKnowledgeClient.enablePublishedRevision(
+                    organId, knowledgeId, revisionId, visibility, projectionVersion);
+            } else {
+                elasticsearchKnowledgeClient.setSearchable(
+                    organId, knowledgeId, revisionId, false, projectionVersion);
+            }
+        } else if (searchable) {
+            milvusKnowledgeClient.enablePublishedRevision(
+                milvusProperties.getCollectionName(), organId, revisionId, visibility);
+        } else {
+            milvusKnowledgeClient.setSearchable(
+                milvusProperties.getCollectionName(), organId, revisionId, false);
+        }
     }
 
     @Override

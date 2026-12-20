@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.g2rain.knowledge.dao.KnowledgeDirectImportReceiptDao">
+    <resultMap id="BaseResultMap" type="com.g2rain.knowledge.dao.po.KnowledgeDirectImportReceiptPo">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="organ_id" property="organId" jdbcType="BIGINT"/>
+        <result column="idempotency_key" property="idempotencyKey" jdbcType="VARCHAR"/>
+        <result column="receipt_status" property="receiptStatus" jdbcType="VARCHAR"/>
+        <result column="result_json" property="resultJson" jdbcType="LONGVARCHAR"/>
+        <result column="delete_flag" property="deleteFlag" jdbcType="TINYINT"/>
+        <result column="version" property="version" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.g2rain.knowledge.dao.po.KnowledgeDirectImportReceiptPo">
+        INSERT INTO knowledge_direct_import_receipt (
+            id, create_time, update_time, organ_id, idempotency_key, receipt_status, result_json, delete_flag, version
+        ) VALUES (
+            #{id,jdbcType=BIGINT}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP},
+            #{organId,jdbcType=BIGINT}, #{idempotencyKey,jdbcType=VARCHAR}, #{receiptStatus,jdbcType=VARCHAR},
+            #{resultJson,jdbcType=LONGVARCHAR}, 0, 0
+        )
+    </insert>
+
+    <select id="selectByKey" resultMap="BaseResultMap">
+        SELECT * FROM knowledge_direct_import_receipt
+        WHERE organ_id = #{organId,jdbcType=BIGINT}
+          AND idempotency_key = #{idempotencyKey,jdbcType=VARCHAR}
+          AND (delete_flag = 0 OR delete_flag IS NULL)
+        LIMIT 1
+    </select>
+
+    <update id="complete">
+        UPDATE knowledge_direct_import_receipt
+        SET receipt_status = #{receiptStatus,jdbcType=VARCHAR},
+            result_json = #{resultJson,jdbcType=LONGVARCHAR},
+            update_time = CURRENT_TIMESTAMP(3),
+            version = version + 1
+        WHERE id = #{id,jdbcType=BIGINT}
+          AND version = #{version,jdbcType=INTEGER}
+          AND (delete_flag = 0 OR delete_flag IS NULL)
+    </update>
+
+    <insert id="insertMultiple">
+        INSERT INTO knowledge_direct_import_receipt (
+            id, create_time, update_time, organ_id, idempotency_key, receipt_status, result_json, delete_flag, version
+        ) VALUES
+        <foreach collection="list" item="row" separator=",">
+            (
+            #{row.id,jdbcType=BIGINT}, #{row.createTime,jdbcType=TIMESTAMP}, #{row.updateTime,jdbcType=TIMESTAMP},
+            #{row.organId,jdbcType=BIGINT}, #{row.idempotencyKey,jdbcType=VARCHAR}, #{row.receiptStatus,jdbcType=VARCHAR},
+            #{row.resultJson,jdbcType=LONGVARCHAR}, 0, 0
+        )
+        </foreach>
+    </insert>
+
+    <update id="update">
+        UPDATE knowledge_direct_import_receipt
+        <set>
+            <if test="receiptStatus != null">receipt_status = #{receiptStatus,jdbcType=VARCHAR},</if>
+            <if test="resultJson != null">result_json = #{resultJson,jdbcType=LONGVARCHAR},</if>
+            update_time = CURRENT_TIMESTAMP, version = version + 1
+        </set>
+        WHERE id = #{id,jdbcType=BIGINT} AND delete_flag = 0
+    </update>
+
+    <update id="updateByVersion">
+        UPDATE knowledge_direct_import_receipt
+        <set>
+            <if test="receiptStatus != null">receipt_status = #{receiptStatus,jdbcType=VARCHAR},</if>
+            <if test="resultJson != null">result_json = #{resultJson,jdbcType=LONGVARCHAR},</if>
+            update_time = CURRENT_TIMESTAMP, version = version + 1
+        </set>
+        WHERE id = #{id,jdbcType=BIGINT} AND delete_flag = 0 AND version = #{version,jdbcType=INTEGER}
+    </update>
+
+    <update id="delete">
+        UPDATE knowledge_direct_import_receipt SET delete_flag = 1, update_time = CURRENT_TIMESTAMP, version = version + 1
+        WHERE id = #{id,jdbcType=BIGINT} AND delete_flag = 0
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM knowledge_direct_import_receipt WHERE id = #{id,jdbcType=BIGINT} AND delete_flag = 0
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT * FROM knowledge_direct_import_receipt WHERE delete_flag = 0
+        <if test="idempotencyKey != null">AND idempotency_key = #{idempotencyKey,jdbcType=VARCHAR}</if>
+        ORDER BY id
+    </select>
+</mapper>

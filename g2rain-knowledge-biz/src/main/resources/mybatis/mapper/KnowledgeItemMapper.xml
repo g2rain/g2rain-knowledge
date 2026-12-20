@@ -13,13 +13,14 @@
         <!-- 业务字段（其他自定义字段） -->
         <result column="organ_id" property="organId" jdbcType="BIGINT"/>
         <result column="category_id" property="categoryId" jdbcType="BIGINT"/>
+        <result column="domain_id" property="domainId" jdbcType="BIGINT"/>
+        <result column="projection_version" property="projectionVersion" jdbcType="BIGINT"/>
         <result column="knowledge_key" property="knowledgeKey" jdbcType="VARCHAR"/>
         <result column="knowledge_name" property="knowledgeName" jdbcType="VARCHAR"/>
         <result column="knowledge_type" property="knowledgeType" jdbcType="VARCHAR"/>
         <result column="status" property="status" jdbcType="VARCHAR"/>
         <result column="description" property="description" jdbcType="VARCHAR"/>
         <result column="priority" property="priority" jdbcType="INTEGER"/>
-        <result column="tags_json" property="tagsJson" jdbcType="LONGVARCHAR"/>
         <result column="visibility" property="visibility" jdbcType="VARCHAR"/>
         <result column="create_user_id" property="createUserId" jdbcType="BIGINT"/>
         <!-- deleteFlag字段（如果存在） -->
@@ -85,10 +86,6 @@
                         priority
                         <include refid="directionClause"/>
                     </when>
-                    <when test="item.column == 'tagsJson'">
-                        tags_json
-                        <include refid="directionClause"/>
-                    </when>
                     <when test="item.column == 'visibility'">
                         visibility
                         <include refid="directionClause"/>
@@ -110,7 +107,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, category_id, knowledge_key, knowledge_name, knowledge_type, status, description, priority, tags_json, visibility, create_user_id,
+        organ_id, category_id, domain_id, projection_version, knowledge_key, knowledge_name, knowledge_type, status, description, priority, visibility, create_user_id,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -121,7 +118,7 @@
         <!-- 基础字段值 -->
         #{createTime, jdbcType=TIMESTAMP}, #{updateTime, jdbcType=TIMESTAMP},
         <!-- 业务字段值 -->
-        #{organId, jdbcType=BIGINT}, #{categoryId, jdbcType=BIGINT}, #{knowledgeKey, jdbcType=VARCHAR}, #{knowledgeName, jdbcType=VARCHAR}, #{knowledgeType, jdbcType=VARCHAR}, #{status, jdbcType=VARCHAR}, #{description, jdbcType=VARCHAR}, #{priority, jdbcType=INTEGER}, #{tagsJson, jdbcType=LONGVARCHAR}, #{visibility, jdbcType=VARCHAR}, #{createUserId, jdbcType=BIGINT},
+        #{organId, jdbcType=BIGINT}, #{categoryId, jdbcType=BIGINT}, #{domainId, jdbcType=BIGINT}, COALESCE(#{projectionVersion, jdbcType=BIGINT}, 0), #{knowledgeKey, jdbcType=VARCHAR}, #{knowledgeName, jdbcType=VARCHAR}, #{knowledgeType, jdbcType=VARCHAR}, #{status, jdbcType=VARCHAR}, #{description, jdbcType=VARCHAR}, #{priority, jdbcType=INTEGER}, #{visibility, jdbcType=VARCHAR}, #{createUserId, jdbcType=BIGINT},
         <!-- deleteFlag字段值（如果存在，设置默认值为0） -->
         0,
         <!-- version字段值（如果存在，设置默认值为0） -->
@@ -144,6 +141,12 @@
             <if test="categoryId != null">
                 category_id = #{categoryId, jdbcType=BIGINT},
             </if>
+            <if test="domainId != null">
+                domain_id = #{domainId, jdbcType=BIGINT},
+            </if>
+            <if test="projectionVersion != null">
+                projection_version = #{projectionVersion, jdbcType=BIGINT},
+            </if>
             <if test="knowledgeKey != null">
                 knowledge_key = #{knowledgeKey, jdbcType=VARCHAR},
             </if>
@@ -161,9 +164,6 @@
             </if>
             <if test="priority != null">
                 priority = #{priority, jdbcType=INTEGER},
-            </if>
-            <if test="tagsJson != null">
-                tags_json = #{tagsJson, jdbcType=LONGVARCHAR},
             </if>
             <if test="visibility != null">
                 visibility = #{visibility, jdbcType=VARCHAR},
@@ -185,7 +185,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, category_id, knowledge_key, knowledge_name, knowledge_type, status, description, priority, tags_json, visibility, create_user_id,
+        organ_id, category_id, domain_id, projection_version, knowledge_key, knowledge_name, knowledge_type, status, description, priority, visibility, create_user_id,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -204,7 +204,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, category_id, knowledge_key, knowledge_name, knowledge_type, status, description, priority, tags_json, visibility, create_user_id,
+        organ_id, category_id, domain_id, projection_version, knowledge_key, knowledge_name, knowledge_type, status, description, priority, visibility, create_user_id,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -253,6 +253,9 @@
             <if test="categoryId != null">
                 AND category_id = #{categoryId, jdbcType=BIGINT}
             </if>
+            <if test="domainId != null">
+                AND domain_id = #{domainId, jdbcType=BIGINT}
+            </if>
             <if test="knowledgeKey != null">
                 AND knowledge_key = #{knowledgeKey, jdbcType=VARCHAR}
             </if>
@@ -293,7 +296,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, category_id, knowledge_key, knowledge_name, knowledge_type, status, description, priority, tags_json, visibility, create_user_id,
+        organ_id, category_id, domain_id, projection_version, knowledge_key, knowledge_name, knowledge_type, status, description, priority, visibility, create_user_id,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -306,7 +309,7 @@
             <!-- 基础字段值 -->
             #{item.createTime, jdbcType=TIMESTAMP}, #{item.updateTime, jdbcType=TIMESTAMP},
             <!-- 业务字段值 -->
-            #{item.organId, jdbcType=BIGINT}, #{item.categoryId, jdbcType=BIGINT}, #{item.knowledgeKey, jdbcType=VARCHAR}, #{item.knowledgeName, jdbcType=VARCHAR}, #{item.knowledgeType, jdbcType=VARCHAR}, #{item.status, jdbcType=VARCHAR}, #{item.description, jdbcType=VARCHAR}, #{item.priority, jdbcType=INTEGER}, #{item.tagsJson, jdbcType=LONGVARCHAR}, #{item.visibility, jdbcType=VARCHAR}, #{item.createUserId, jdbcType=BIGINT},
+            #{item.organId, jdbcType=BIGINT}, #{item.categoryId, jdbcType=BIGINT}, #{item.domainId, jdbcType=BIGINT}, COALESCE(#{item.projectionVersion, jdbcType=BIGINT}, 0), #{item.knowledgeKey, jdbcType=VARCHAR}, #{item.knowledgeName, jdbcType=VARCHAR}, #{item.knowledgeType, jdbcType=VARCHAR}, #{item.status, jdbcType=VARCHAR}, #{item.description, jdbcType=VARCHAR}, #{item.priority, jdbcType=INTEGER}, #{item.visibility, jdbcType=VARCHAR}, #{item.createUserId, jdbcType=BIGINT},
             <!-- deleteFlag字段值（如果存在，设置默认值为0） -->
             0,
             <!-- version字段值（如果存在，设置默认值为0） -->
@@ -335,6 +338,12 @@
             <if test="categoryId != null">
                 category_id = #{categoryId, jdbcType=BIGINT},
             </if>
+            <if test="domainId != null">
+                domain_id = #{domainId, jdbcType=BIGINT},
+            </if>
+            <if test="projectionVersion != null">
+                projection_version = #{projectionVersion, jdbcType=BIGINT},
+            </if>
             <if test="knowledgeKey != null">
                 knowledge_key = #{knowledgeKey, jdbcType=VARCHAR},
             </if>
@@ -352,9 +361,6 @@
             </if>
             <if test="priority != null">
                 priority = #{priority, jdbcType=INTEGER},
-            </if>
-            <if test="tagsJson != null">
-                tags_json = #{tagsJson, jdbcType=LONGVARCHAR},
             </if>
             <if test="visibility != null">
                 visibility = #{visibility, jdbcType=VARCHAR},

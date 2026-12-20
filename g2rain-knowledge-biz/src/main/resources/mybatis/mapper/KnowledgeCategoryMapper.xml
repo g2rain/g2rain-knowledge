@@ -14,6 +14,7 @@
         <result column="organ_id" property="organId" jdbcType="BIGINT"/>
         <result column="category_code" property="categoryCode" jdbcType="VARCHAR"/>
         <result column="category_name" property="categoryName" jdbcType="VARCHAR"/>
+        <result column="is_default" property="isDefault" jdbcType="TINYINT"/>
         <result column="status" property="status" jdbcType="VARCHAR"/>
         <result column="sort_order" property="sortOrder" jdbcType="INTEGER"/>
         <result column="remark" property="remark" jdbcType="VARCHAR"/>
@@ -85,7 +86,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, category_code, category_name, status, sort_order, remark,
+        organ_id, category_code, category_name, is_default, status, sort_order, remark,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -96,7 +97,7 @@
         <!-- 基础字段值 -->
         #{createTime, jdbcType=TIMESTAMP}, #{updateTime, jdbcType=TIMESTAMP},
         <!-- 业务字段值 -->
-        #{organId, jdbcType=BIGINT}, #{categoryCode, jdbcType=VARCHAR}, #{categoryName, jdbcType=VARCHAR}, #{status, jdbcType=VARCHAR}, #{sortOrder, jdbcType=INTEGER}, #{remark, jdbcType=VARCHAR},
+        #{organId, jdbcType=BIGINT}, #{categoryCode, jdbcType=VARCHAR}, #{categoryName, jdbcType=VARCHAR}, COALESCE(#{isDefault, jdbcType=TINYINT}, 0), #{status, jdbcType=VARCHAR}, #{sortOrder, jdbcType=INTEGER}, #{remark, jdbcType=VARCHAR},
         <!-- deleteFlag字段值（如果存在，设置默认值为0） -->
         0,
         <!-- version字段值（如果存在，设置默认值为0） -->
@@ -122,6 +123,9 @@
             <if test="categoryName != null">
                 category_name = #{categoryName, jdbcType=VARCHAR},
             </if>
+            <if test="isDefault != null">
+                is_default = #{isDefault, jdbcType=TINYINT},
+            </if>
             <if test="status != null">
                 status = #{status, jdbcType=VARCHAR},
             </if>
@@ -145,7 +149,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, category_code, category_name, status, sort_order, remark,
+        organ_id, category_code, category_name, is_default, status, sort_order, remark,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -164,7 +168,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, category_code, category_name, status, sort_order, remark,
+        organ_id, category_code, category_name, is_default, status, sort_order, remark,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -244,7 +248,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, category_code, category_name, status, sort_order, remark,
+        organ_id, category_code, category_name, is_default, status, sort_order, remark,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -288,6 +292,9 @@
             </if>
             <if test="categoryName != null">
                 category_name = #{categoryName, jdbcType=VARCHAR},
+            </if>
+            <if test="isDefault != null">
+                is_default = #{isDefault, jdbcType=TINYINT},
             </if>
             <if test="status != null">
                 status = #{status, jdbcType=VARCHAR},

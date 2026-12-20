@@ -31,6 +31,16 @@ public class KnowledgeItemPo extends BasePo {
     private Long categoryId;
 
     /**
+     * 所属业务领域
+     */
+    private Long domainId;
+
+    /**
+     * 主题投影版本
+     */
+    private Long projectionVersion;
+
+    /**
      * 稳定业务键，如 refund_policy
      */
     private String knowledgeKey;
@@ -59,11 +69,6 @@ public class KnowledgeItemPo extends BasePo {
      * 运营与同主题并列排序优先级，数值越大越靠前；不写入Milvus过滤
      */
     private Integer priority;
-
-    /**
-     * 主题已选标签编码数组，PROCESS/INDEX任务同步到Milvus Entity tags字段
-     */
-    private String tagsJson;
 
     /**
      * 共享范围[PRIVATE:仅本机构, PUBLIC:公共知识]

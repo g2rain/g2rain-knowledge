@@ -16,6 +16,7 @@ import com.g2rain.knowledge.dao.KnowledgeRevisionDao;
 import com.g2rain.knowledge.dao.po.KnowledgeItemPo;
 import com.g2rain.knowledge.dao.po.KnowledgeRevisionPo;
 import com.g2rain.knowledge.dto.KnowledgeCreateDto;
+import com.g2rain.knowledge.dto.KnowledgeDirectImportOptionsDto;
 import com.g2rain.knowledge.dto.KnowledgeDraftCreateDto;
 import com.g2rain.knowledge.dto.KnowledgeFaqEditDto;
 import com.g2rain.knowledge.dto.KnowledgeImportOptionsDto;
@@ -25,11 +26,15 @@ import com.g2rain.knowledge.dto.KnowledgeReviewDto;
 import com.g2rain.knowledge.dto.KnowledgeRevisionSelectDto;
 import com.g2rain.knowledge.dto.KnowledgeVisibilityDto;
 import com.g2rain.knowledge.domain.KnowledgePublicWriteGuard;
+import com.g2rain.knowledge.domain.KnowledgeTagPolicy;
+import com.g2rain.knowledge.domain.KnowledgeTagRequestGuard;
 import com.g2rain.knowledge.enums.KnowledgeEnablementStatus;
 import com.g2rain.knowledge.enums.KnowledgeErrorCode;
 import com.g2rain.knowledge.enums.KnowledgeRevisionStatus;
 import com.g2rain.knowledge.enums.KnowledgeVisibility;
+import com.g2rain.knowledge.service.DirectImportReceiptStore;
 import com.g2rain.knowledge.service.KnowledgeAccessService;
+import com.g2rain.knowledge.service.KnowledgeDefaultResourceService;
 import com.g2rain.knowledge.service.KnowledgeDraftService;
 import com.g2rain.knowledge.service.KnowledgeItemService;
 import com.g2rain.knowledge.service.KnowledgeReviewService;
@@ -100,6 +105,14 @@ public class KnowledgeItemServiceImpl implements KnowledgeItemService {
     private KnowledgePublicWriteGuard knowledgePublicWriteGuard;
     @Resource
     private KnowledgeVisibilitySyncService knowledgeVisibilitySyncService;
+    @Resource
+    private KnowledgeDefaultResourceService knowledgeDefaultResourceService;
+    @Resource
+    private DirectImportReceiptStore directImportReceiptStore;
+    @Resource
+    private org.springframework.transaction.support.TransactionTemplate importTransaction;
+    @Resource
+    private KnowledgeTagPolicy knowledgeTagPolicy;
 
     private IdGenerator idGenerator;
 
@@ -134,6 +147,9 @@ public class KnowledgeItemServiceImpl implements KnowledgeItemService {
         Long organId = knowledgeAccessService.requireOrganId();
         Long id = dto.getId();
         boolean creating = Objects.isNull(id) || id == 0;
+        if (Objects.nonNull(dto.getTagsJson())) {
+            KnowledgeTagRequestGuard.rejectNonEmptyWriteTags(knowledgeTagPolicy.parseTagsJson(dto.getTagsJson()));
+        }
 
         if (creating) {
             dto.setOrganId(organId);
@@ -148,7 +164,6 @@ public class KnowledgeItemServiceImpl implements KnowledgeItemService {
                 isBlank(dto.getVisibility()) ? KnowledgeVisibility.PRIVATE.name() : dto.getVisibility());
             knowledgePublicWriteGuard.requireIfPublic(createVisibility.name());
             dto.setVisibility(createVisibility.name());
-            dto.setTagsJson(knowledgeSaveSupport.normalizeTagsJson(dto.getTagsJson()));
             knowledgeSaveSupport.validateCategory(organId, dto.getCategoryId());
             Validations.validateSave(dto);
             KnowledgeItemPo entity = KnowledgeItemConverter.INSTANCE.dto2po(dto);
@@ -178,9 +193,6 @@ public class KnowledgeItemServiceImpl implements KnowledgeItemService {
             throw new BusinessException(KnowledgeErrorCode.KNOWLEDGE_TYPE_LOCKED);
         }
         knowledgeSaveSupport.validateCategory(organId, dto.getCategoryId());
-        if (Objects.nonNull(dto.getTagsJson())) {
-            dto.setTagsJson(knowledgeSaveSupport.normalizeTagsJson(dto.getTagsJson()));
-        }
         Validations.validateSave(dto);
 
         KnowledgeItemPo entity = KnowledgeItemConverter.INSTANCE.dto2po(dto);
@@ -198,9 +210,6 @@ public class KnowledgeItemServiceImpl implements KnowledgeItemService {
         }
         if (Objects.isNull(entity.getPriority())) {
             entity.setPriority(existing.getPriority());
-        }
-        if (Objects.isNull(entity.getTagsJson())) {
-            entity.setTagsJson(existing.getTagsJson());
         }
         Asserts.greaterThan(knowledgeItemDao.update(entity), 0, SystemErrorCode.UPDATE_DATA_ERROR, id);
         return entity.getId();
@@ -249,6 +258,7 @@ public class KnowledgeItemServiceImpl implements KnowledgeItemService {
     @Override
     public KnowledgeImportResultVo importItems(KnowledgeImportOptionsDto options, MultipartFile file) {
         KnowledgeImportOptionsDto safeOptions = options == null ? new KnowledgeImportOptionsDto() : options;
+        KnowledgeTagRequestGuard.rejectNonEmptyWriteTags(safeOptions.getTags());
         if (file == null || file.isEmpty()) {
             throw new BusinessException(KnowledgeErrorCode.IMPORT_FILE_INVALID);
         }
@@ -272,6 +282,7 @@ public class KnowledgeItemServiceImpl implements KnowledgeItemService {
     @Override
     public KnowledgeImportResultVo importFaq(KnowledgeImportOptionsDto options, MultipartFile file) {
         KnowledgeImportOptionsDto safeOptions = options == null ? new KnowledgeImportOptionsDto() : options;
+        KnowledgeTagRequestGuard.rejectNonEmptyWriteTags(safeOptions.getTags());
         if (file == null || file.isEmpty()) {
             throw new BusinessException(KnowledgeErrorCode.IMPORT_FILE_INVALID);
         }
@@ -295,6 +306,7 @@ public class KnowledgeItemServiceImpl implements KnowledgeItemService {
     @Override
     public KnowledgeImportResultVo importFiles(KnowledgeImportOptionsDto options, List<MultipartFile> files) {
         KnowledgeImportOptionsDto safeOptions = options == null ? new KnowledgeImportOptionsDto() : options;
+        KnowledgeTagRequestGuard.rejectNonEmptyWriteTags(safeOptions.getTags());
         if (files == null || files.isEmpty()) {
             throw new BusinessException(KnowledgeErrorCode.IMPORT_FILE_INVALID);
         }
@@ -313,6 +325,127 @@ public class KnowledgeItemServiceImpl implements KnowledgeItemService {
         }
         tally(result);
         return result;
+    }
+
+    @Override
+    public KnowledgeImportResultVo importDirect(KnowledgeDirectImportOptionsDto options, List<MultipartFile> files) {
+        if (options == null || isBlank(options.getIdempotencyKey())) {
+            throw new BusinessException(KnowledgeErrorCode.IMPORT_IDEMPOTENCY_REQUIRED);
+        }
+        Long organId = knowledgeAccessService.requireOrganId();
+        knowledgeDefaultResourceService.ensureDefaultDomain(organId);
+        knowledgeDefaultResourceService.ensureDefaultCategory(organId);
+        if (files == null || files.isEmpty()) {
+            throw new BusinessException(KnowledgeErrorCode.IMPORT_FILE_INVALID);
+        }
+        List<MultipartFile> nonEmpty = new ArrayList<>();
+        for (MultipartFile file : files) {
+            if (file != null && !file.isEmpty()) {
+                nonEmpty.add(file);
+            }
+        }
+        if (nonEmpty.isEmpty()) {
+            throw new BusinessException(KnowledgeErrorCode.IMPORT_FILE_INVALID);
+        }
+        KnowledgeImportResultVo result = new KnowledgeImportResultVo();
+        for (int i = 0; i < nonEmpty.size(); i++) {
+            MultipartFile file = nonEmpty.get(i);
+            String fileKey = "file:" + sha256Hex((options.getIdempotencyKey().trim() + ":" + i)
+                .getBytes(StandardCharsets.UTF_8));
+            // The file and its receipt commit together. Retry the original batch in its original order.
+            KnowledgeImportItemVo item = importTransaction.execute(status -> {
+                DirectImportReceiptStore.Claim claim = directImportReceiptStore.claim(organId, fileKey);
+                if (!claim.acquired()) {
+                    return claim.replay().getItems().getFirst();
+                }
+                KnowledgeImportItemVo imported = importOneDirect(options, file);
+                if ("FAILED".equals(imported.getItemStatus())) {
+                    status.setRollbackOnly();
+                } else {
+                    KnowledgeImportResultVo receipt = new KnowledgeImportResultVo();
+                    receipt.getItems().add(imported);
+                    tally(receipt);
+                    directImportReceiptStore.complete(claim.receiptId(), claim.version(), receipt);
+                }
+                return imported;
+            });
+            result.getItems().add(item);
+        }
+        tally(result);
+        return result;
+    }
+
+    private KnowledgeImportItemVo importOneDirect(KnowledgeDirectImportOptionsDto options, MultipartFile file) {
+        String originalName = Objects.requireNonNullElse(file.getOriginalFilename(), "");
+        String title = stripExtension(originalName);
+        if (isBlank(title)) {
+            title = "imported_document";
+        }
+        KnowledgeImportItemVo item = new KnowledgeImportItemVo();
+        item.setKnowledgeKey(title);
+        try {
+            if (SourceFileKind.resolve(originalName, file.getContentType()) == null) {
+                return failed(item, KnowledgeErrorCode.INVALID_SOURCE_FILE, "不支持的文件类型");
+            }
+            byte[] bytes = file.getBytes();
+            String contentSha256 = sha256Hex(bytes);
+            KnowledgeItemPo sameName = findExistingByName(title);
+            if (sameName != null) {
+                KnowledgeRevisionPo latest = findLatestFileRevision(sameName.getId());
+                if (latest != null && contentSha256.equalsIgnoreCase(latest.getSourceSha256())) {
+                    return skipped(item, KnowledgeErrorCode.IMPORT_CONTENT_DUPLICATE.messageTemplate());
+                }
+                return failed(item, KnowledgeErrorCode.IMPORT_NAME_CONFLICT,
+                    KnowledgeErrorCode.IMPORT_NAME_CONFLICT.messageTemplate());
+            }
+            KnowledgeItemPo sameContent = findExistingByContentSha(contentSha256);
+            if (sameContent != null) {
+                item.setKnowledgeKey(sameContent.getKnowledgeKey());
+                return skipped(item, KnowledgeErrorCode.IMPORT_CONTENT_DUPLICATE.messageTemplate());
+            }
+            String knowledgeKey = "doc_" + idGenerator.generateId();
+            item.setKnowledgeKey(knowledgeKey);
+            Long categoryId = options.getCategoryId();
+            Long knowledgeId = createTopic(knowledgeKey, title, "DOCUMENT", categoryId, null, List.of(), 0);
+            if (options.getDomainId() != null) {
+                KnowledgeItemPo update = new KnowledgeItemPo();
+                update.setId(knowledgeId);
+                update.setDomainId(options.getDomainId());
+                update.setUpdateTime(Moments.now());
+                knowledgeItemDao.update(update);
+            }
+            Long revisionId = createDraft(knowledgeId, "FILE");
+            KnowledgeRevisionPo revision = requireRevision(revisionId);
+            SourceMetadata metadata = new SourceMetadata(originalName, file.getContentType(), file.getSize());
+            knowledgeDraftService.replaceFile(revisionId, revision.getVersion(),
+                new ByteArrayInputStream(bytes), metadata);
+            KnowledgeImportOptionsDto reviewOptions = new KnowledgeImportOptionsDto();
+            reviewOptions.setSubmitReview(options.getSubmitReview());
+            maybeSubmitReview(reviewOptions, revisionId);
+            return success(item, knowledgeId, revisionId);
+        } catch (BusinessException exception) {
+            return failed(item, exception);
+        } catch (Exception exception) {
+            return failed(item, KnowledgeErrorCode.INVALID_SOURCE_FILE, exception.getMessage());
+        }
+    }
+
+    private KnowledgeItemPo findExistingByName(String knowledgeName) {
+        KnowledgeItemSelectDto query = new KnowledgeItemSelectDto();
+        query.setOrganId(knowledgeAccessService.requireOrganId());
+        query.setKnowledgeName(knowledgeName);
+        List<KnowledgeItemPo> found = knowledgeItemDao.selectList(query);
+        return found.isEmpty() ? null : found.getFirst();
+    }
+
+    private KnowledgeItemPo findExistingByContentSha(String contentSha256) {
+        KnowledgeRevisionSelectDto query = new KnowledgeRevisionSelectDto();
+        query.setSourceSha256(contentSha256);
+        List<KnowledgeRevisionPo> revisions = knowledgeRevisionDao.selectList(query);
+        if (revisions.isEmpty()) {
+            return null;
+        }
+        return knowledgeItemDao.selectById(revisions.getFirst().getKnowledgeId());
     }
 
     private KnowledgeImportItemVo importOneItem(KnowledgeImportOptionsDto options, ItemRow row) {

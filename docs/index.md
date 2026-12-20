@@ -7,6 +7,7 @@
 - [项目事实与状态](project.yaml)
 - [Agent 工作约束](../AGENTS.md)
 - [需求入口](requirements/README.md)
+- [RQ-009 直接导入、混合检索与可选本体增强（开发入口）](requirements/RQ-009-knowledge-hybrid-retrieval.md)
 - [公共知识共享升级方案（RQ-008，已实现）](requirements/RQ-008-public-knowledge-sharing.md)
 
 ## 架构
@@ -19,8 +20,14 @@
 - [架构例外](architecture/deviations.md)
 - [知识生命周期与数据模型](architecture/knowledge-lifecycle.md)
 - [MySQL 数据模型](architecture/mysql-schema.md)
+- [RQ-009 数据模型说明（领域、统一任务、迁移）](architecture/rq-009-data-model.md)
+- [RQ-009 详细设计（架构评审稿）](architecture/rq-009-detailed-design.md)
+- [RQ-009 跨仓库依赖缺口](architecture/rq-009-dependency-gaps.md)
 - [Milvus 向量索引设计](architecture/milvus-design.md)
+- [Elasticsearch 全文与向量混合检索方案（详细设计已冻结）](architecture/elasticsearch-hybrid-retrieval.md)
+- [本体标注、约束与知识质量治理（详细设计已冻结）](architecture/ontology-knowledge-governance.md)
 - [检索与发布流程](architecture/runtime-flows.md)
+- [本体辅助知识检索早期提案（历史参考）](architecture/ontology-assisted-retrieval.md)
 
 ## 契约与治理
 
@@ -28,11 +35,13 @@
 - [Docling Serve HybridChunker 契约（v1.29）](api/docling-serve-chunk-v1.29.md)
 - [安全边界](security/security-boundaries.md)
 - [架构决策记录](decisions/README.md)
+- [ADR-009：ES 混合检索与领域级本体绑定](decisions/ADR-009-elasticsearch-and-domain-binding.md)
 - [社区与贡献](community.md)
 
 ## 交付与运行
 
-- [代码分析与开发执行计划（具体类、方法及验收）](development/implementation-plan.md)
+- [RQ-009 实施计划（P1–P7）](development/rq-009-implementation-plan.md)
+- [代码分析与开发执行计划（历史基线）](development/implementation-plan.md)
 - [本地开发准备](development/local-development.md)
 - [测试策略](development/testing.md)
 - [完成定义](development/definition-of-done.md)

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.g2rain.knowledge.dao.KnowledgeAnnotationItemDao">
+    <resultMap id="BaseResultMap" type="com.g2rain.knowledge.dao.po.KnowledgeAnnotationItemPo">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="organ_id" property="organId" jdbcType="BIGINT"/>
+        <result column="batch_id" property="batchId" jdbcType="BIGINT"/>
+        <result column="revision_id" property="revisionId" jdbcType="BIGINT"/>
+        <result column="chunk_id" property="chunkId" jdbcType="BIGINT"/>
+        <result column="content_sha256" property="contentSha256" jdbcType="CHAR"/>
+        <result column="element_kind" property="elementKind" jdbcType="VARCHAR"/>
+        <result column="element_code" property="elementCode" jdbcType="VARCHAR"/>
+        <result column="related_concept_code" property="relatedConceptCode" jdbcType="VARCHAR"/>
+        <result column="match_strategy" property="matchStrategy" jdbcType="VARCHAR"/>
+        <result column="field_source" property="fieldSource" jdbcType="VARCHAR"/>
+        <result column="offset_start" property="offsetStart" jdbcType="INTEGER"/>
+        <result column="offset_end" property="offsetEnd" jdbcType="INTEGER"/>
+        <result column="relation_source" property="relationSource" jdbcType="VARCHAR"/>
+        <result column="annotation_fingerprint" property="annotationFingerprint" jdbcType="CHAR"/>
+        <result column="delete_flag" property="deleteFlag" jdbcType="TINYINT"/>
+        <result column="version" property="version" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.g2rain.knowledge.dao.po.KnowledgeAnnotationItemPo">
+        INSERT INTO knowledge_annotation_item (
+            id, create_time, update_time, organ_id, batch_id, revision_id, chunk_id, content_sha256,
+            element_kind, element_code, related_concept_code, match_strategy, field_source,
+            offset_start, offset_end, relation_source, annotation_fingerprint, delete_flag, version
+        ) VALUES (
+            #{id,jdbcType=BIGINT}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP},
+            #{organId,jdbcType=BIGINT}, #{batchId,jdbcType=BIGINT}, #{revisionId,jdbcType=BIGINT},
+            #{chunkId,jdbcType=BIGINT}, #{contentSha256,jdbcType=CHAR},
+            #{elementKind,jdbcType=VARCHAR}, #{elementCode,jdbcType=VARCHAR},
+            #{relatedConceptCode,jdbcType=VARCHAR}, #{matchStrategy,jdbcType=VARCHAR},
+            #{fieldSource,jdbcType=VARCHAR}, #{offsetStart,jdbcType=INTEGER}, #{offsetEnd,jdbcType=INTEGER},
+            #{relationSource,jdbcType=VARCHAR}, #{annotationFingerprint,jdbcType=CHAR}, 0, 0
+        )
+    </insert>
+
+    <insert id="insertBatch">
+        INSERT INTO knowledge_annotation_item (
+            id, create_time, update_time, organ_id, batch_id, revision_id, chunk_id, content_sha256,
+            element_kind, element_code, related_concept_code, match_strategy, field_source,
+            offset_start, offset_end, relation_source, annotation_fingerprint, delete_flag, version
+        ) VALUES
+        <foreach collection="items" item="item" separator=",">
+            (
+                #{item.id,jdbcType=BIGINT}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateTime,jdbcType=TIMESTAMP},
+                #{item.organId,jdbcType=BIGINT}, #{item.batchId,jdbcType=BIGINT}, #{item.revisionId,jdbcType=BIGINT},
+                #{item.chunkId,jdbcType=BIGINT}, #{item.contentSha256,jdbcType=CHAR},
+                #{item.elementKind,jdbcType=VARCHAR}, #{item.elementCode,jdbcType=VARCHAR},
+                #{item.relatedConceptCode,jdbcType=VARCHAR}, #{item.matchStrategy,jdbcType=VARCHAR},
+                #{item.fieldSource,jdbcType=VARCHAR}, #{item.offsetStart,jdbcType=INTEGER}, #{item.offsetEnd,jdbcType=INTEGER},
+                #{item.relationSource,jdbcType=VARCHAR}, #{item.annotationFingerprint,jdbcType=CHAR}, 0, 0
+            )
+        </foreach>
+    </insert>
+
+    <insert id="insertMultiple">
+        INSERT INTO knowledge_annotation_item (
+            id, create_time, update_time, organ_id, batch_id, revision_id, chunk_id, content_sha256,
+            element_kind, element_code, related_concept_code, match_strategy, field_source,
+            offset_start, offset_end, relation_source, annotation_fingerprint, delete_flag, version
+        ) VALUES
+        <foreach collection="list" item="row" separator=",">
+            (
+            #{row.id,jdbcType=BIGINT}, #{row.createTime,jdbcType=TIMESTAMP}, #{row.updateTime,jdbcType=TIMESTAMP},
+            #{row.organId,jdbcType=BIGINT}, #{row.batchId,jdbcType=BIGINT}, #{row.revisionId,jdbcType=BIGINT},
+            #{row.chunkId,jdbcType=BIGINT}, #{row.contentSha256,jdbcType=CHAR},
+            #{row.elementKind,jdbcType=VARCHAR}, #{row.elementCode,jdbcType=VARCHAR},
+            #{row.relatedConceptCode,jdbcType=VARCHAR}, #{row.matchStrategy,jdbcType=VARCHAR},
+            #{row.fieldSource,jdbcType=VARCHAR}, #{row.offsetStart,jdbcType=INTEGER}, #{row.offsetEnd,jdbcType=INTEGER},
+            #{row.relationSource,jdbcType=VARCHAR}, #{row.annotationFingerprint,jdbcType=CHAR}, 0, 0
+        )
+        </foreach>
+    </insert>
+
+    <update id="update">
+        UPDATE knowledge_annotation_item
+        <set>
+            <if test="elementCode != null">element_code = #{elementCode,jdbcType=VARCHAR},</if>
+            <if test="relationSource != null">relation_source = #{relationSource,jdbcType=VARCHAR},</if>
+            <if test="annotationFingerprint != null">annotation_fingerprint = #{annotationFingerprint,jdbcType=CHAR},</if>
+            update_time = CURRENT_TIMESTAMP, version = version + 1
+        </set>
+        WHERE id = #{id,jdbcType=BIGINT} AND delete_flag = 0
+    </update>
+
+    <update id="updateByVersion">
+        UPDATE knowledge_annotation_item
+        <set>
+            <if test="elementCode != null">element_code = #{elementCode,jdbcType=VARCHAR},</if>
+            <if test="relationSource != null">relation_source = #{relationSource,jdbcType=VARCHAR},</if>
+            <if test="annotationFingerprint != null">annotation_fingerprint = #{annotationFingerprint,jdbcType=CHAR},</if>
+            update_time = CURRENT_TIMESTAMP, version = version + 1
+        </set>
+        WHERE id = #{id,jdbcType=BIGINT} AND delete_flag = 0 AND version = #{version,jdbcType=INTEGER}
+    </update>
+
+    <update id="delete">
+        UPDATE knowledge_annotation_item SET delete_flag = 1, update_time = CURRENT_TIMESTAMP, version = version + 1
+        WHERE id = #{id,jdbcType=BIGINT} AND delete_flag = 0
+    </update>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM knowledge_annotation_item WHERE id = #{id,jdbcType=BIGINT} AND delete_flag = 0
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT * FROM knowledge_annotation_item WHERE delete_flag = 0
+        <if test="batchId != null">AND batch_id = #{batchId,jdbcType=BIGINT}</if>
+        ORDER BY id
+    </select>
+</mapper>

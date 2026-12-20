@@ -1,8 +1,11 @@
 package com.g2rain.knowledge;
 
 
+import com.g2rain.knowledge.task.TaskClaimQuotas;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * <p>{@code Application} 是 Spring Boot 启动类，用于启动整个应用程序。</p>
@@ -31,6 +34,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * }</pre>
  */
 @SpringBootApplication
+@EnableScheduling
+@EnableConfigurationProperties(TaskClaimQuotas.class)
 public class Application {
 
     /**

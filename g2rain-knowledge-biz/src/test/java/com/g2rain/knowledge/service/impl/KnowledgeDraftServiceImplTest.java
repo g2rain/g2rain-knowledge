@@ -2,12 +2,13 @@ package com.g2rain.knowledge.service.impl;
 
 import com.g2rain.common.id.IdGenerator;
 import com.g2rain.knowledge.dao.KnowledgeItemDao;
+import com.g2rain.knowledge.dao.po.KnowledgeCategoryPo;
+import com.g2rain.knowledge.dao.po.KnowledgeDomainPo;
 import com.g2rain.knowledge.dao.po.KnowledgeItemPo;
-import com.g2rain.knowledge.domain.KnowledgeTagPolicy;
 import com.g2rain.knowledge.dto.KnowledgeCreateDto;
 import com.g2rain.knowledge.service.KnowledgeAccessService;
+import com.g2rain.knowledge.service.KnowledgeDefaultResourceService;
 import com.g2rain.knowledge.service.KnowledgeSaveSupport;
-import com.g2rain.knowledge.service.KnowledgeTagGovernanceService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -32,11 +33,9 @@ class KnowledgeDraftServiceImplTest {
     @Mock
     private KnowledgeAccessService knowledgeAccessService;
     @Mock
-    private KnowledgeTagPolicy knowledgeTagPolicy;
-    @Mock
-    private KnowledgeTagGovernanceService knowledgeTagGovernanceService;
-    @Mock
     private KnowledgeSaveSupport knowledgeSaveSupport;
+    @Mock
+    private KnowledgeDefaultResourceService knowledgeDefaultResourceService;
     @InjectMocks
     private KnowledgeDraftServiceImpl service;
 
@@ -45,8 +44,12 @@ class KnowledgeDraftServiceImplTest {
         when(knowledgeAccessService.requireOrganId()).thenReturn(1L);
         when(knowledgeAccessService.requireUserId()).thenReturn(2L);
         when(idGenerator.generateId()).thenReturn(3L);
-        when(knowledgeTagGovernanceService.validateDraftTags(List.of())).thenReturn(List.of());
-        when(knowledgeTagPolicy.asJson(List.of())).thenReturn("[]");
+        KnowledgeDomainPo domain = new KnowledgeDomainPo();
+        domain.setId(10L);
+        KnowledgeCategoryPo category = new KnowledgeCategoryPo();
+        category.setId(20L);
+        when(knowledgeDefaultResourceService.ensureDefaultDomain(1L)).thenReturn(domain);
+        when(knowledgeDefaultResourceService.ensureDefaultCategory(1L)).thenReturn(category);
         when(knowledgeItemDao.insert(any(KnowledgeItemPo.class))).thenReturn(1);
 
         KnowledgeCreateDto dto = new KnowledgeCreateDto();

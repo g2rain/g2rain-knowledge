@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.g2rain.knowledge.dao.KnowledgeAnnotationBatchDao">
+    <resultMap id="BaseResultMap" type="com.g2rain.knowledge.dao.po.KnowledgeAnnotationBatchPo">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="organ_id" property="organId" jdbcType="BIGINT"/>
+        <result column="knowledge_id" property="knowledgeId" jdbcType="BIGINT"/>
+        <result column="revision_id" property="revisionId" jdbcType="BIGINT"/>
+        <result column="domain_id" property="domainId" jdbcType="BIGINT"/>
+        <result column="binding_generation" property="bindingGeneration" jdbcType="BIGINT"/>
+        <result column="lang" property="lang" jdbcType="VARCHAR"/>
+        <result column="ontology_code" property="ontologyCode" jdbcType="VARCHAR"/>
+        <result column="ontology_organ_id" property="ontologyOrganId" jdbcType="BIGINT"/>
+        <result column="ontology_version_no" property="ontologyVersionNo" jdbcType="INTEGER"/>
+        <result column="annotation_generation" property="annotationGeneration" jdbcType="BIGINT"/>
+        <result column="batch_status" property="batchStatus" jdbcType="VARCHAR"/>
+        <result column="term_snapshot_checksum" property="termSnapshotChecksum" jdbcType="VARCHAR"/>
+        <result column="extract_strategy_version" property="extractStrategyVersion" jdbcType="VARCHAR"/>
+        <result column="item_count" property="itemCount" jdbcType="INTEGER"/>
+        <result column="error_summary" property="errorSummary" jdbcType="VARCHAR"/>
+        <result column="delete_flag" property="deleteFlag" jdbcType="TINYINT"/>
+        <result column="version" property="version" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.g2rain.knowledge.dao.po.KnowledgeAnnotationBatchPo">
+        INSERT INTO knowledge_annotation_batch (
+            id, create_time, update_time, organ_id, knowledge_id, revision_id, domain_id, binding_generation,
+            lang, ontology_code, ontology_organ_id, ontology_version_no, annotation_generation, batch_status,
+            term_snapshot_checksum, extract_strategy_version, item_count, error_summary, delete_flag, version
+        ) VALUES (
+            #{id,jdbcType=BIGINT}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP},
+            #{organId,jdbcType=BIGINT}, #{knowledgeId,jdbcType=BIGINT}, #{revisionId,jdbcType=BIGINT},
+            #{domainId,jdbcType=BIGINT}, #{bindingGeneration,jdbcType=BIGINT}, #{lang,jdbcType=VARCHAR},
+            #{ontologyCode,jdbcType=VARCHAR}, #{ontologyOrganId,jdbcType=BIGINT}, #{ontologyVersionNo,jdbcType=INTEGER},
+            #{annotationGeneration,jdbcType=BIGINT}, #{batchStatus,jdbcType=VARCHAR},
+            #{termSnapshotChecksum,jdbcType=VARCHAR}, #{extractStrategyVersion,jdbcType=VARCHAR},
+            COALESCE(#{itemCount,jdbcType=INTEGER}, 0), #{errorSummary,jdbcType=VARCHAR}, 0, 0
+        )
+    </insert>
+
+    <update id="updateByVersion" parameterType="com.g2rain.knowledge.dao.po.KnowledgeAnnotationBatchPo">
+        UPDATE knowledge_annotation_batch
+        <set>
+            <if test="updateTime != null">update_time = #{updateTime,jdbcType=TIMESTAMP},</if>
+            <if test="batchStatus != null">batch_status = #{batchStatus,jdbcType=VARCHAR},</if>
+            <if test="ontologyVersionNo != null">ontology_version_no = #{ontologyVersionNo,jdbcType=INTEGER},</if>
+            <if test="termSnapshotChecksum != null">term_snapshot_checksum = #{termSnapshotChecksum,jdbcType=VARCHAR},</if>
+            <if test="itemCount != null">item_count = #{itemCount,jdbcType=INTEGER},</if>
+            error_summary = #{errorSummary,jdbcType=VARCHAR},
+            version = version + 1
+        </set>
+        WHERE id = #{id,jdbcType=BIGINT} AND organ_id = #{organId,jdbcType=BIGINT}
+          AND version = #{version,jdbcType=INTEGER} AND delete_flag = 0
+    </update>
+
+    <select id="selectById" parameterType="Long" resultMap="BaseResultMap">
+        SELECT * FROM knowledge_annotation_batch
+        WHERE id = #{id,jdbcType=BIGINT} AND (delete_flag = 0 OR delete_flag IS NULL)
+    </select>
+
+    <select id="selectList" parameterType="com.g2rain.knowledge.dto.KnowledgeAnnotationBatchSelectDto" resultMap="BaseResultMap">
+        SELECT * FROM knowledge_annotation_batch
+        <where>
+            (delete_flag = 0 OR delete_flag IS NULL)
+            <if test="id != null">AND id = #{id,jdbcType=BIGINT}</if>
+            <if test="organId != null">AND organ_id = #{organId,jdbcType=BIGINT}</if>
+            <if test="knowledgeId != null">AND knowledge_id = #{knowledgeId,jdbcType=BIGINT}</if>
+            <if test="revisionId != null">AND revision_id = #{revisionId,jdbcType=BIGINT}</if>
+            <if test="annotationGeneration != null">AND annotation_generation = #{annotationGeneration,jdbcType=BIGINT}</if>
+            <if test="batchStatus != null">AND batch_status = #{batchStatus,jdbcType=VARCHAR}</if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <insert id="insertMultiple">
+        INSERT INTO knowledge_annotation_batch (
+            id, create_time, update_time, organ_id, knowledge_id, revision_id, domain_id, binding_generation,
+            lang, ontology_code, ontology_organ_id, ontology_version_no, annotation_generation, batch_status,
+            term_snapshot_checksum, extract_strategy_version, item_count, error_summary, delete_flag, version
+        ) VALUES
+        <foreach collection="list" item="row" separator=",">
+            (
+            #{row.id,jdbcType=BIGINT}, #{row.createTime,jdbcType=TIMESTAMP}, #{row.updateTime,jdbcType=TIMESTAMP},
+            #{row.organId,jdbcType=BIGINT}, #{row.knowledgeId,jdbcType=BIGINT}, #{row.revisionId,jdbcType=BIGINT},
+            #{row.domainId,jdbcType=BIGINT}, #{row.bindingGeneration,jdbcType=BIGINT}, #{row.lang,jdbcType=VARCHAR},
+            #{row.ontologyCode,jdbcType=VARCHAR}, #{row.ontologyOrganId,jdbcType=BIGINT}, #{row.ontologyVersionNo,jdbcType=INTEGER},
+            #{row.annotationGeneration,jdbcType=BIGINT}, #{row.batchStatus,jdbcType=VARCHAR},
+            #{row.termSnapshotChecksum,jdbcType=VARCHAR}, #{row.extractStrategyVersion,jdbcType=VARCHAR},
+            COALESCE(#{row.itemCount,jdbcType=INTEGER}, 0), #{row.errorSummary,jdbcType=VARCHAR}, 0, 0
+        )
+        </foreach>
+    </insert>
+
+    <update id="update">
+        UPDATE knowledge_annotation_batch
+        <set>
+            <if test="batchStatus != null">batch_status = #{batchStatus,jdbcType=VARCHAR},</if>
+            <if test="itemCount != null">item_count = #{itemCount,jdbcType=INTEGER},</if>
+            <if test="errorSummary != null">error_summary = #{errorSummary,jdbcType=VARCHAR},</if>
+            update_time = CURRENT_TIMESTAMP, version = version + 1
+        </set>
+        WHERE id = #{id,jdbcType=BIGINT} AND delete_flag = 0
+    </update>
+
+    <update id="delete">
+        UPDATE knowledge_annotation_batch SET delete_flag = 1, update_time = CURRENT_TIMESTAMP, version = version + 1
+        WHERE id = #{id,jdbcType=BIGINT} AND delete_flag = 0
+    </update>
+</mapper>

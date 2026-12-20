@@ -113,6 +113,16 @@ public class KnowledgeRevisionPo extends BasePo {
     private String embeddingModel;
 
     /**
+     * 修订目标标注代次
+     */
+    private Long annotationGeneration;
+
+    /**
+     * 通过完整性校验的生效标注批次
+     */
+    private Long activeAnnotationBatchId;
+
+    /**
      * 索引完成时间
      */
     private LocalDateTime indexCompletedTime;

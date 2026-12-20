@@ -1,5 +1,6 @@
 package com.g2rain.knowledge.service.impl;
 
+import com.g2rain.common.exception.BusinessException;
 import com.g2rain.common.exception.SystemErrorCode;
 import com.g2rain.common.id.IdGenerator;
 import com.g2rain.common.model.PageData;
@@ -13,8 +14,10 @@ import com.g2rain.knowledge.dao.po.KnowledgeCategoryPo;
 import com.g2rain.knowledge.dto.KnowledgeCategoryDto;
 import com.g2rain.knowledge.dto.KnowledgeCategorySelectDto;
 import com.g2rain.knowledge.enums.KnowledgeEnablementStatus;
+import com.g2rain.knowledge.enums.KnowledgeErrorCode;
 import com.g2rain.knowledge.service.KnowledgeAccessService;
 import com.g2rain.knowledge.service.KnowledgeCategoryService;
+import com.g2rain.knowledge.service.KnowledgeDefaultResourceService;
 import com.g2rain.knowledge.vo.KnowledgeCategoryVo;
 import com.g2rain.mybatis.pagination.PageContext;
 import com.g2rain.mybatis.pagination.model.Page;
@@ -40,6 +43,8 @@ public class KnowledgeCategoryServiceImpl implements KnowledgeCategoryService {
     private KnowledgeCategoryDao knowledgeCategoryDao;
     @Resource
     private KnowledgeAccessService knowledgeAccessService;
+    @Resource
+    private KnowledgeDefaultResourceService knowledgeDefaultResourceService;
 
     private IdGenerator idGenerator;
 
@@ -97,11 +102,13 @@ public class KnowledgeCategoryServiceImpl implements KnowledgeCategoryService {
         KnowledgeCategoryPo existing = knowledgeCategoryDao.selectById(id);
         Asserts.isTrue(Objects.nonNull(existing), SystemErrorCode.DATA_NOT_EXISTS, id);
         knowledgeAccessService.assertSameOrgan(existing.getOrganId());
+        knowledgeDefaultResourceService.assertMutableCategory(existing);
         Validations.validateSave(dto);
 
         KnowledgeCategoryPo entity = KnowledgeCategoryConverter.INSTANCE.dto2po(dto);
         entity.setId(existing.getId());
         entity.setOrganId(existing.getOrganId());
+        entity.setIsDefault(existing.getIsDefault());
         entity.setCreateTime(existing.getCreateTime());
         entity.setUpdateTime(Moments.now());
         if (Objects.isNull(entity.getStatus())) {
@@ -109,6 +116,9 @@ public class KnowledgeCategoryServiceImpl implements KnowledgeCategoryService {
         }
         if (Objects.isNull(entity.getSortOrder())) {
             entity.setSortOrder(existing.getSortOrder());
+        }
+        if ("INACTIVE".equalsIgnoreCase(entity.getStatus()) && Boolean.TRUE.equals(existing.getIsDefault())) {
+            throw new BusinessException(KnowledgeErrorCode.DEFAULT_RESOURCE_IMMUTABLE);
         }
         Asserts.greaterThan(knowledgeCategoryDao.update(entity), 0, SystemErrorCode.UPDATE_DATA_ERROR, id);
         return entity.getId();
@@ -119,6 +129,7 @@ public class KnowledgeCategoryServiceImpl implements KnowledgeCategoryService {
         KnowledgeCategoryPo existing = knowledgeCategoryDao.selectById(id);
         Asserts.isTrue(Objects.nonNull(existing), SystemErrorCode.DATA_NOT_EXISTS, id);
         knowledgeAccessService.assertSameOrgan(existing.getOrganId());
+        knowledgeDefaultResourceService.assertMutableCategory(existing);
         return knowledgeCategoryDao.delete(id);
     }
 

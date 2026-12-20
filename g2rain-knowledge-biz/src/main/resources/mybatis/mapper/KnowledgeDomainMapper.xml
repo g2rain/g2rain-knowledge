@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.g2rain.knowledge.dao.KnowledgeDomainDao">
+    <resultMap id="BaseResultMap" type="com.g2rain.knowledge.dao.po.KnowledgeDomainPo">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="organ_id" property="organId" jdbcType="BIGINT"/>
+        <result column="domain_code" property="domainCode" jdbcType="VARCHAR"/>
+        <result column="domain_name" property="domainName" jdbcType="VARCHAR"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="is_default" property="isDefault" jdbcType="TINYINT"/>
+        <result column="ontology_code" property="ontologyCode" jdbcType="VARCHAR"/>
+        <result column="ontology_organ_id" property="ontologyOrganId" jdbcType="BIGINT"/>
+        <result column="lang" property="lang" jdbcType="VARCHAR"/>
+        <result column="binding_generation" property="bindingGeneration" jdbcType="BIGINT"/>
+        <result column="status" property="status" jdbcType="VARCHAR"/>
+        <result column="sort_order" property="sortOrder" jdbcType="INTEGER"/>
+        <result column="create_user_id" property="createUserId" jdbcType="BIGINT"/>
+        <result column="delete_flag" property="deleteFlag" jdbcType="TINYINT"/>
+        <result column="version" property="version" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="insertBody">
+        INSERT INTO knowledge_domain (
+            id, create_time, update_time, organ_id, domain_code, domain_name, description,
+            is_default, ontology_code, ontology_organ_id, lang, binding_generation, status,
+            sort_order, create_user_id, delete_flag, version
+        ) VALUES (
+            #{id, jdbcType=BIGINT}, #{createTime, jdbcType=TIMESTAMP}, #{updateTime, jdbcType=TIMESTAMP},
+            #{organId, jdbcType=BIGINT}, #{domainCode, jdbcType=VARCHAR}, #{domainName, jdbcType=VARCHAR},
+            #{description, jdbcType=VARCHAR}, #{isDefault, jdbcType=TINYINT}, #{ontologyCode, jdbcType=VARCHAR},
+            #{ontologyOrganId, jdbcType=BIGINT}, #{lang, jdbcType=VARCHAR}, #{bindingGeneration, jdbcType=BIGINT},
+            #{status, jdbcType=VARCHAR}, #{sortOrder, jdbcType=INTEGER}, #{createUserId, jdbcType=BIGINT},
+            0, 0
+        )
+    </sql>
+
+    <insert id="insert" parameterType="com.g2rain.knowledge.dao.po.KnowledgeDomainPo">
+        <include refid="insertBody"/>
+    </insert>
+    <insert id="insertWithoutIsolation" parameterType="com.g2rain.knowledge.dao.po.KnowledgeDomainPo">
+        <include refid="insertBody"/>
+    </insert>
+
+    <update id="update" parameterType="com.g2rain.knowledge.dao.po.KnowledgeDomainPo">
+        UPDATE knowledge_domain
+        <set>
+            <if test="updateTime != null">update_time = #{updateTime, jdbcType=TIMESTAMP},</if>
+            <if test="domainName != null">domain_name = #{domainName, jdbcType=VARCHAR},</if>
+            <if test="description != null">description = #{description, jdbcType=VARCHAR},</if>
+            <if test="ontologyCode != null">ontology_code = #{ontologyCode, jdbcType=VARCHAR},</if>
+            <if test="ontologyOrganId != null">ontology_organ_id = #{ontologyOrganId, jdbcType=BIGINT},</if>
+            <if test="lang != null">lang = #{lang, jdbcType=VARCHAR},</if>
+            <if test="bindingGeneration != null">binding_generation = #{bindingGeneration, jdbcType=BIGINT},</if>
+            <if test="status != null">status = #{status, jdbcType=VARCHAR},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder, jdbcType=INTEGER},</if>
+            version = version + 1
+        </set>
+        WHERE id = #{id, jdbcType=BIGINT}
+    </update>
+
+    <update id="updateByVersion" parameterType="com.g2rain.knowledge.dao.po.KnowledgeDomainPo">
+        UPDATE knowledge_domain
+        <set>
+            <if test="updateTime != null">update_time = #{updateTime, jdbcType=TIMESTAMP},</if>
+            <if test="domainName != null">domain_name = #{domainName, jdbcType=VARCHAR},</if>
+            <if test="description != null">description = #{description, jdbcType=VARCHAR},</if>
+            <if test="ontologyCode != null">ontology_code = #{ontologyCode, jdbcType=VARCHAR},</if>
+            <if test="ontologyOrganId != null">ontology_organ_id = #{ontologyOrganId, jdbcType=BIGINT},</if>
+            <if test="lang != null">lang = #{lang, jdbcType=VARCHAR},</if>
+            <if test="bindingGeneration != null">binding_generation = #{bindingGeneration, jdbcType=BIGINT},</if>
+            <if test="status != null">status = #{status, jdbcType=VARCHAR},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder, jdbcType=INTEGER},</if>
+            version = version + 1
+        </set>
+        WHERE id = #{id, jdbcType=BIGINT} AND version = #{version, jdbcType=INTEGER}
+    </update>
+
+    <update id="unbindOntology" parameterType="com.g2rain.knowledge.dao.po.KnowledgeDomainPo">
+        UPDATE knowledge_domain
+        SET ontology_code = NULL,
+            ontology_organ_id = NULL,
+            binding_generation = IFNULL(binding_generation, 0) + 1,
+            <if test="lang != null">lang = #{lang, jdbcType=VARCHAR},</if>
+            update_time = #{updateTime, jdbcType=TIMESTAMP},
+            version = version + 1
+        WHERE id = #{id, jdbcType=BIGINT} AND version = #{version, jdbcType=INTEGER}
+    </update>
+
+    <update id="delete" parameterType="Long">
+        UPDATE knowledge_domain SET delete_flag = 1, version = version + 1 WHERE id = #{id, jdbcType=BIGINT}
+    </update>
+
+    <select id="selectById" parameterType="Long" resultMap="BaseResultMap">
+        SELECT * FROM knowledge_domain WHERE id = #{id, jdbcType=BIGINT} AND (delete_flag = 0 OR delete_flag IS NULL)
+    </select>
+    <select id="selectByIdWithoutIsolation" parameterType="Long" resultMap="BaseResultMap">
+        SELECT * FROM knowledge_domain WHERE id = #{id, jdbcType=BIGINT} AND (delete_flag = 0 OR delete_flag IS NULL)
+    </select>
+
+    <select id="selectDefaultByOrganId" resultMap="BaseResultMap">
+        SELECT * FROM knowledge_domain
+        WHERE organ_id = #{organId, jdbcType=BIGINT}
+          AND is_default = 1
+          AND (delete_flag = 0 OR delete_flag IS NULL)
+        LIMIT 1
+    </select>
+
+    <sql id="selectListBody">
+        SELECT * FROM knowledge_domain
+        <where>
+            (delete_flag = 0 OR delete_flag IS NULL)
+            <if test="id != null">AND id = #{id, jdbcType=BIGINT}</if>
+            <if test="organId != null">AND organ_id = #{organId, jdbcType=BIGINT}</if>
+            <if test="domainCode != null">AND domain_code = #{domainCode, jdbcType=VARCHAR}</if>
+            <if test="domainName != null">AND domain_name = #{domainName, jdbcType=VARCHAR}</if>
+            <if test="isDefault != null">AND is_default = #{isDefault, jdbcType=TINYINT}</if>
+            <if test="ontologyCode != null">AND ontology_code = #{ontologyCode, jdbcType=VARCHAR}</if>
+            <if test="status != null">AND status = #{status, jdbcType=VARCHAR}</if>
+        </where>
+        ORDER BY sort_order ASC, id ASC
+    </sql>
+
+    <select id="selectList" parameterType="com.g2rain.knowledge.dto.KnowledgeDomainSelectDto" resultMap="BaseResultMap">
+        <include refid="selectListBody"/>
+    </select>
+    <select id="selectListWithoutIsolation" parameterType="com.g2rain.knowledge.dto.KnowledgeDomainSelectDto" resultMap="BaseResultMap">
+        <include refid="selectListBody"/>
+    </select>
+
+    <insert id="insertMultiple">
+        INSERT INTO knowledge_domain (
+            id, create_time, update_time, organ_id, domain_code, domain_name, description,
+            is_default, ontology_code, ontology_organ_id, lang, binding_generation, status,
+            sort_order, create_user_id, delete_flag, version
+        ) VALUES
+        <foreach collection="list" item="row" separator=",">
+            (
+            #{row.id, jdbcType=BIGINT}, #{row.createTime, jdbcType=TIMESTAMP}, #{row.updateTime, jdbcType=TIMESTAMP},
+            #{row.organId, jdbcType=BIGINT}, #{row.domainCode, jdbcType=VARCHAR}, #{row.domainName, jdbcType=VARCHAR},
+            #{row.description, jdbcType=VARCHAR}, #{row.isDefault, jdbcType=TINYINT}, #{row.ontologyCode, jdbcType=VARCHAR},
+            #{row.ontologyOrganId, jdbcType=BIGINT}, #{row.lang, jdbcType=VARCHAR}, #{row.bindingGeneration, jdbcType=BIGINT},
+            #{row.status, jdbcType=VARCHAR}, #{row.sortOrder, jdbcType=INTEGER}, #{row.createUserId, jdbcType=BIGINT},
+            0, 0
+        )
+        </foreach>
+    </insert>
+</mapper>

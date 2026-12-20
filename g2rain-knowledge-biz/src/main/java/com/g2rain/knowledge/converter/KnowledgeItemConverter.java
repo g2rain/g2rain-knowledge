@@ -31,6 +31,7 @@ public interface KnowledgeItemConverter {
      */
     @Mapping(target = "createTime", source = "createTime", qualifiedByName = "localDateTimeToString")
     @Mapping(target = "updateTime", source = "updateTime", qualifiedByName = "localDateTimeToString")
+    @Mapping(target = "tagsJson", ignore = true)
     KnowledgeItemVo po2vo(KnowledgeItemPo po);
 
     /**

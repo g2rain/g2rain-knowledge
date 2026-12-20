@@ -46,6 +46,8 @@ public class KnowledgeTaskAsyncExecutor {
     @Resource private DoclingProperties doclingProperties;
     @Resource private KnowledgeChunkPolicy knowledgeChunkPolicy;
     @Resource private KnowledgeProcessPersistenceService knowledgeProcessPersistenceService;
+    @Resource private com.g2rain.knowledge.service.KnowledgeAnnotationService annotationService;
+    @Resource private KnowledgeSyncTaskService syncTasks;
     @Resource private KnowledgeIndexService knowledgeIndexService;
 
     @Async("knowledgeTaskExecutor")
@@ -81,45 +83,76 @@ public class KnowledgeTaskAsyncExecutor {
                 task.getId(), organId, task.getVersion(), task.getTaskStatus(), task.getAvailableTime(), now, workerId);
             return;
         }
-        log.info("claim succeeded: taskId={}, revisionId={}, organId={}, workerId={}",
-            task.getId(), task.getRevisionId(), organId, workerId);
-        if (!"PROCESS".equals(task.getTaskType())) {
-            log.warn("skip non-PROCESS task after claim: taskId={}, taskType={}", task.getId(), task.getTaskType());
+        KnowledgeTaskPo leased = knowledgeTaskDao.selectById(taskId);
+        if (leased == null || !Objects.equals(workerId, leased.getLeaseOwner())) {
+            log.warn("claim lost after update: taskId={}, organId={}, workerId={}", taskId, organId, workerId);
             return;
         }
-        KnowledgeRevisionPo revision = knowledgeRevisionDao.selectById(task.getRevisionId());
+        long leaseGeneration = leased.getLeaseGeneration() == null ? 0L : leased.getLeaseGeneration();
+        int leasedVersion = leased.getVersion() == null ? task.getVersion() + 1 : leased.getVersion();
+        processClaimed(organId, leased, workerId, leaseGeneration, leasedVersion);
+    }
+
+    @Async("knowledgeTaskExecutor")
+    public void executeClaimed(TaskLease lease) {
+        PrincipalContext scope = PrincipalContext.of();
+        scope.setOrganId(lease.organId());
+        PrincipalContextHolder.runWith(scope, () -> {
+            KnowledgeTaskPo task = knowledgeTaskDao.selectById(lease.taskId());
+            if (task != null && "RUNNING".equals(task.getTaskStatus())
+                && Objects.equals(task.getLeaseOwner(), lease.workerId())
+                && Objects.equals(task.getLeaseGeneration(), lease.generation())) {
+                processClaimed(lease.organId(), task, lease.workerId(), lease.generation(), task.getVersion());
+            }
+        });
+    }
+
+    private void processClaimed(Long organId, KnowledgeTaskPo leased, String workerId,
+                                long leaseGeneration, int leasedVersion) {
+        log.info("claim succeeded: taskId={}, revisionId={}, organId={}, workerId={}, leaseGeneration={}",
+            leased.getId(), leased.getRevisionId(), organId, workerId, leaseGeneration);
+        if (!"PROCESS".equals(leased.getTaskType())) {
+            log.warn("skip non-PROCESS task after claim: taskId={}, taskType={}", leased.getId(), leased.getTaskType());
+            return;
+        }
+        KnowledgeRevisionPo revision = knowledgeRevisionDao.selectById(leased.getRevisionId());
         if (revision == null || !Objects.equals(organId, revision.getOrganId())) {
             log.warn("revision missing or organ mismatch after claim: taskId={}, revisionId={}, organId={}",
-                task.getId(), task.getRevisionId(), organId);
+                leased.getId(), leased.getRevisionId(), organId);
             return;
         }
         try {
-            log.info("PROCESS chunk start: taskId={}, revisionId={}, sourceType={}, fileName={}, contentType={}, fileSize={}, sourcePath={}",
-                task.getId(), revision.getId(), revision.getSourceType(),
-                revision.getSourceFileName(), revision.getSourceContentType(),
-                revision.getSourceFileSize(), revision.getSourceStoragePath());
+            log.info("PROCESS chunk start: taskId={}", leased.getId());
             ChunkingResult chunking = chunkRevision(revision);
             knowledgeChunkPolicy.validateManifest(chunking.chunks());
             log.info("PROCESS write parsed start: taskId={}, revisionId={}, chunkCount={}",
-                task.getId(), revision.getId(), chunking.chunks().size());
+                leased.getId(), revision.getId(), chunking.chunks().size());
             String path = knowledgeStorageClient.writeParsedArtifacts(
-                revision.getOrganId(), revision.getKnowledgeId(), revision.getId(), task.getId(),
+                revision.getOrganId(), revision.getKnowledgeId(), revision.getId(), leased.getId(),
                 chunking.documentMarkdown(), chunking.chunks());
             knowledgeProcessPersistenceService.saveParsed(revision, path, chunking.chunks(), chunking.parserName());
-            log.info("PROCESS index start: taskId={}, revisionId={}", task.getId(), revision.getId());
+            log.info("PROCESS index start: taskId={}, revisionId={}", leased.getId(), revision.getId());
             knowledgeIndexService.index(revision.getId());
+            if (annotationService != null) {
+                try {
+                    var batch = annotationService.annotateOrDefer(revision.getId());
+                    if (batch != null && "PENDING".equals(batch.getBatchStatus())) {
+                        syncTasks.enqueueAnnotation(organId, revision.getKnowledgeId(), revision.getId(), batch.getAnnotationGeneration());
+                    }
+                } catch (RuntimeException unavailable) {
+                    syncTasks.enqueueAnnotation(organId, revision.getKnowledgeId(), revision.getId(),
+                        Math.max(1L, revision.getAnnotationGeneration() == null ? 0L : revision.getAnnotationGeneration()));
+                }
+            }
             knowledgeProcessPersistenceService.complete(revision.getId());
-            knowledgeTaskDao.complete(organId, task.getId(), workerId, task.getVersion() + 1, Moments.now());
-            log.info("PROCESS completed: taskId={}, revisionId={}, workerId={}", task.getId(), revision.getId(), workerId);
+            knowledgeTaskDao.complete(organId, leased.getId(), workerId, leaseGeneration, leasedVersion, Moments.now());
+            log.info("PROCESS completed: taskId={}, revisionId={}, workerId={}", leased.getId(), revision.getId(), workerId);
         } catch (Exception exception) {
-            String detail = summarizeFailure(exception);
-            log.error("PROCESS failed: taskId={}, revisionId={}, organId={}, workerId={}, fileName={}, sourcePath={}, detail={}",
-                task.getId(), task.getRevisionId(), organId, workerId,
-                revision.getSourceFileName(), revision.getSourceStoragePath(), detail, exception);
-            knowledgeProcessPersistenceService.fail(task.getRevisionId());
-            knowledgeTaskDao.fail(organId, task.getId(), workerId, task.getVersion() + 1,
+            log.error("PROCESS failed: taskId={}, traceId={}, code=PROCESS_PARSE_FAILED", leased.getId(), leased.getTraceId());
+            knowledgeProcessPersistenceService.fail(leased.getRevisionId());
+            knowledgeTaskDao.fail(organId, leased.getId(), workerId, leaseGeneration, leasedVersion,
                 "PROCESS_PARSE_FAILED",
-                truncate("文档解析处理失败: " + detail, 1024),
+                "知识加工失败",
                 Moments.now());
         }
     }
@@ -135,16 +168,13 @@ public class KnowledgeTaskAsyncExecutor {
         }
         SourceFileKind kind = SourceFileKind.fromStored(revision.getSourceFileName(), revision.getSourceContentType());
         if (kind == null) {
-            throw new IllegalStateException("unsupported source file kind: fileName="
-                + revision.getSourceFileName() + ", contentType=" + revision.getSourceContentType());
+            throw new IllegalStateException("unsupported source file kind");
         }
         if (revision.getSourceStoragePath() == null || revision.getSourceStoragePath().isBlank()) {
             throw new IllegalStateException("source storage path missing for revisionId=" + revision.getId());
         }
         try (InputStream source = knowledgeStorageClient.openSource(revision.getSourceStoragePath())) {
-            log.info("PROCESS docling hybrid chunk start: revisionId={}, fileName={}, contentType={}, fileSize={}, fromFormat={}, doclingBaseUrl={}",
-                revision.getId(), revision.getSourceFileName(), revision.getSourceContentType(),
-                revision.getSourceFileSize(), kind.doclingFromFormat(), doclingProperties.getBaseUrl());
+            log.info("PROCESS docling chunk start: revisionId={}", revision.getId());
             return doclingClient.chunkFile(
                 source,
                 new SourceMetadata(revision.getSourceFileName(), revision.getSourceContentType(), revision.getSourceFileSize()),
@@ -153,33 +183,4 @@ public class KnowledgeTaskAsyncExecutor {
         }
     }
 
-    private static String summarizeFailure(Throwable exception) {
-        StringBuilder builder = new StringBuilder();
-        Throwable current = exception;
-        int depth = 0;
-        while (current != null && depth < 6) {
-            if (depth > 0) {
-                builder.append(" | caused by ");
-            }
-            if (current instanceof BusinessException businessException) {
-                builder.append(businessException.getErrorCode())
-                    .append(':')
-                    .append(Objects.requireNonNullElse(businessException.getErrorMessage(), current.getClass().getSimpleName()));
-            } else {
-                builder.append(current.getClass().getSimpleName())
-                    .append(':')
-                    .append(Objects.requireNonNullElse(current.getMessage(), ""));
-            }
-            current = current.getCause();
-            depth++;
-        }
-        return truncate(builder.toString().replaceAll("\\s+", " ").trim(), 900);
-    }
-
-    private static String truncate(String value, int max) {
-        if (value == null) {
-            return "";
-        }
-        return value.length() <= max ? value : value.substring(0, max);
-    }
 }

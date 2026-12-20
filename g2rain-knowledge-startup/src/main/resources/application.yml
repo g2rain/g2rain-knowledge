@@ -46,6 +46,26 @@ g2rain:
       uri: ${MILVUS_URI:http://milvus:19530}
       token: ${MILVUS_TOKEN:}
       collection-name: ${KNOWLEDGE_MILVUS_COLLECTION:g2rain_knowledge_chunks_qwen_4096_v1}
+    elasticsearch:
+      enabled: ${KNOWLEDGE_ELASTICSEARCH_ENABLED:false}
+      uri: ${KNOWLEDGE_ELASTICSEARCH_URL:http://elasticsearch:9200}
+      username: ${KNOWLEDGE_ELASTICSEARCH_USERNAME:knowledge_service}
+      password: ${KNOWLEDGE_ELASTICSEARCH_PASSWORD:}
+      write-alias: ${KNOWLEDGE_ES_WRITE_ALIAS:g2rain_knowledge_chunks_write}
+      read-alias: ${KNOWLEDGE_ES_READ_ALIAS:g2rain_knowledge_chunks_read}
+    ontology:
+      enabled: ${KNOWLEDGE_ONTOLOGY_ENABLED:false}
+      base-url: ${KNOWLEDGE_ONTOLOGY_BASE_URL:}
+      connect-timeout: ${KNOWLEDGE_ONTOLOGY_CONNECT_TIMEOUT:3s}
+      read-timeout: ${KNOWLEDGE_ONTOLOGY_READ_TIMEOUT:5s}
+    tasks:
+      claim-quotas:
+        projection: ${KNOWLEDGE_TASK_CLAIM_PROJECTION:8}
+        process: ${KNOWLEDGE_TASK_CLAIM_PROCESS:4}
+        annotation: ${KNOWLEDGE_TASK_CLAIM_ANNOTATION:2}
+      scheduler:
+        enabled: ${KNOWLEDGE_TASK_SCHEDULER_ENABLED:false}
+        fixed-delay-ms: ${KNOWLEDGE_TASK_SCHEDULER_DELAY_MS:2000}
     retrieve:
       default-top-k: ${KNOWLEDGE_RETRIEVE_DEFAULT_TOP_K:5}
       max-top-k: ${KNOWLEDGE_RETRIEVE_MAX_TOP_K:20}

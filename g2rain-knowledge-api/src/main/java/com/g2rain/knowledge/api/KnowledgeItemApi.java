@@ -3,6 +3,7 @@ package com.g2rain.knowledge.api;
 import com.g2rain.common.model.PageData;
 import com.g2rain.common.model.PageSelectListDto;
 import com.g2rain.common.model.Result;
+import com.g2rain.knowledge.dto.KnowledgeDirectImportOptionsDto;
 import com.g2rain.knowledge.dto.KnowledgeImportOptionsDto;
 import com.g2rain.knowledge.dto.KnowledgeItemSelectDto;
 import com.g2rain.knowledge.vo.KnowledgeImportResultVo;
@@ -61,4 +62,9 @@ public interface KnowledgeItemApi {
     @Operation(summary = "批量挂接文件", description = "按文件名 stem 挂接到已有 DOCUMENT 主题的 FILE 草稿；主题不存在则失败")
     Result<KnowledgeImportResultVo> importFiles(KnowledgeImportOptionsDto options,
                                                 @RequestParam("files") List<MultipartFile> files);
+
+    @PostMapping(value = "/import/direct", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "直接导入文件", description = "每个有效文件新建主题与首版草稿；同幂等键重试返回原结果；不要求预建主题")
+    Result<KnowledgeImportResultVo> importDirect(KnowledgeDirectImportOptionsDto options,
+                                                 @RequestParam("files") List<MultipartFile> files);
 }

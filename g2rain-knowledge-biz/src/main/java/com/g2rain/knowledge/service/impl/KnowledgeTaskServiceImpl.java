@@ -17,6 +17,7 @@ import com.g2rain.knowledge.dao.po.KnowledgeTaskPo;
 import com.g2rain.knowledge.dao.po.KnowledgeRevisionPo;
 import com.g2rain.knowledge.dto.KnowledgeTaskDto;
 import com.g2rain.knowledge.dto.KnowledgeTaskSelectDto;
+import com.g2rain.knowledge.service.KnowledgeAnnotationService;
 import com.g2rain.knowledge.service.KnowledgeTaskService;
 import com.g2rain.knowledge.service.KnowledgeAccessService;
 import com.g2rain.knowledge.enums.KnowledgeErrorCode;
@@ -56,6 +57,8 @@ public class KnowledgeTaskServiceImpl implements KnowledgeTaskService {
     private KnowledgeItemDao knowledgeItemDao;
     @Resource
     private KnowledgeAccessService knowledgeAccessService;
+    @Resource
+    private KnowledgeAnnotationService knowledgeAnnotationService;
     @Resource
     private ApplicationEventPublisher applicationEventPublisher;
 
@@ -131,10 +134,9 @@ public class KnowledgeTaskServiceImpl implements KnowledgeTaskService {
         if (item != null && "PUBLIC".equalsIgnoreCase(item.getVisibility())) {
             knowledgeAccessService.requireAdminCompany();
         }
-        String tagsJson = item == null ? null : item.getTagsJson();
         String inputVersion = revision.getSourceSha256() == null
-            ? Integer.toHexString(Objects.hash(revision.getFaqQuestion(), revision.getFaqAnswer(), tagsJson))
-            : revision.getSourceSha256() + ':' + Integer.toHexString(Objects.hashCode(tagsJson));
+            ? Integer.toHexString(Objects.hash(revision.getFaqQuestion(), revision.getFaqAnswer()))
+            : revision.getSourceSha256();
         String key = "process:" + revisionId + ':' + inputVersion;
         KnowledgeTaskSelectDto query = new KnowledgeTaskSelectDto();
         query.setOrganId(knowledgeAccessService.requireOrganId());
@@ -158,11 +160,18 @@ public class KnowledgeTaskServiceImpl implements KnowledgeTaskService {
         KnowledgeTaskPo task = new KnowledgeTaskPo();
         task.setId(idGenerator.generateId());
         task.setOrganId(revision.getOrganId());
+        task.setKnowledgeId(revision.getKnowledgeId());
         task.setRevisionId(revisionId);
         task.setTaskType("PROCESS");
         task.setTaskStatus("PENDING");
+        task.setParseStatus("PENDING");
+        task.setEmbeddingStatus("PENDING");
+        task.setAnnotationStatus(resolveAnnotationStatus(revision.getKnowledgeId()));
+        task.setIndexStatus("PENDING");
         task.setIdempotencyKey(key);
         task.setAttemptNo(0);
+        task.setLeaseGeneration(0L);
+        task.setCancelRequested(Boolean.FALSE);
         task.setAvailableTime(KnowledgeTaskSchedule.immediate());
         task.setTraceId(PrincipalContextHolder.getTraceId());
         task.setCreateTime(now);
@@ -172,5 +181,13 @@ public class KnowledgeTaskServiceImpl implements KnowledgeTaskService {
         log.info("processRevision created PENDING task and published event: revisionId={}, taskId={}, organId={}, availableTime={}, idempotencyKey={}",
             revisionId, task.getId(), task.getOrganId(), task.getAvailableTime(), key);
         return task.getId();
+    }
+
+    private String resolveAnnotationStatus(Long knowledgeId) {
+        KnowledgeItemPo item = knowledgeItemDao.selectById(knowledgeId);
+        if (item != null && knowledgeAnnotationService.isOntologyMode(item.getDomainId())) {
+            return "PENDING";
+        }
+        return "SKIPPED";
     }
 }

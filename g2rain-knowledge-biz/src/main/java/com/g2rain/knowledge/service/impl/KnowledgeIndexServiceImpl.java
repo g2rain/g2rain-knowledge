@@ -1,7 +1,8 @@
 package com.g2rain.knowledge.service.impl;
 
-import com.g2rain.common.json.JsonCodec;
-import com.g2rain.common.json.JsonCodecFactory;
+import com.g2rain.knowledge.client.elasticsearch.ElasticsearchChunkDocument;
+import com.g2rain.knowledge.client.elasticsearch.ElasticsearchKnowledgeClient;
+import com.g2rain.knowledge.client.elasticsearch.ElasticsearchProperties;
 import com.g2rain.knowledge.client.milvus.MilvusIndexEntity;
 import com.g2rain.knowledge.client.milvus.MilvusKnowledgeClient;
 import com.g2rain.knowledge.client.milvus.MilvusProperties;
@@ -14,6 +15,7 @@ import com.g2rain.knowledge.dao.KnowledgeRevisionDao;
 import com.g2rain.knowledge.dao.po.KnowledgeChunkPo;
 import com.g2rain.knowledge.dao.po.KnowledgeItemPo;
 import com.g2rain.knowledge.dao.po.KnowledgeRevisionPo;
+import com.g2rain.knowledge.domain.ContentHashes;
 import com.g2rain.knowledge.dto.KnowledgeChunkSelectDto;
 import com.g2rain.knowledge.service.KnowledgeIndexService;
 import jakarta.annotation.Resource;
@@ -23,7 +25,6 @@ import java.util.List;
 
 @Service
 public class KnowledgeIndexServiceImpl implements KnowledgeIndexService {
-    private static final JsonCodec JSON = JsonCodecFactory.instance();
 
     @Resource private KnowledgeRevisionDao knowledgeRevisionDao;
     @Resource private KnowledgeItemDao knowledgeItemDao;
@@ -33,6 +34,8 @@ public class KnowledgeIndexServiceImpl implements KnowledgeIndexService {
     @Resource private EmbeddingProperties embeddingProperties;
     @Resource private MilvusKnowledgeClient milvusKnowledgeClient;
     @Resource private MilvusProperties milvusProperties;
+    @Resource private ElasticsearchKnowledgeClient elasticsearchKnowledgeClient;
+    @Resource private ElasticsearchProperties elasticsearchProperties;
 
     @Override
     public void index(Long revisionId) {
@@ -48,34 +51,66 @@ public class KnowledgeIndexServiceImpl implements KnowledgeIndexService {
             .map(c -> knowledgeStorageClient.readChunkForEmbedding(revision.getParsedStoragePath(), c.getSourceLocator()))
             .toList();
         List<float[]> vectors = embeddingClient.embed(embeddingContents);
-        milvusKnowledgeClient.validateSchema(milvusProperties.getCollectionName(), vectors.getFirst().length);
-        List<String> tags = tags(item == null ? null : item.getTagsJson());
         String embeddingProfile = embeddingProperties.getModelName() + "-" + embeddingProperties.getDimension();
-        List<MilvusIndexEntity> entities = java.util.stream.IntStream.range(0, chunks.size()).mapToObj(i -> {
-            KnowledgeChunkPo c = chunks.get(i);
-            String visibility = item == null || item.getVisibility() == null || item.getVisibility().isBlank()
-                ? "PRIVATE" : item.getVisibility();
-            return new MilvusIndexEntity(c.getId(), revision.getOrganId(), revision.getKnowledgeId(), revisionId,
-                tags, revision.getSourceType(), rawContents.get(i), c.getTitlePath(), c.getPageStart(), c.getPageEnd(),
-                embeddingProfile, visibility, vectors.get(i));
-        }).toList();
-        milvusKnowledgeClient.upsertStaged(milvusProperties.getCollectionName(), entities);
-        long indexedCount = milvusKnowledgeClient.countRevision(milvusProperties.getCollectionName(), revision.getOrganId(), revisionId);
-        if (indexedCount != entities.size()) {
-            throw new IllegalStateException("Milvus revision entity count mismatch");
-        }
-        milvusKnowledgeClient.verifyStaged(milvusProperties.getCollectionName(), entities);
-    }
+        String visibility = item == null || item.getVisibility() == null || item.getVisibility().isBlank()
+            ? "PRIVATE" : item.getVisibility();
+        long projectionVersion = item == null || item.getProjectionVersion() == null ? 0L : item.getProjectionVersion();
+        Long annotationGeneration = revision.getAnnotationGeneration() == null ? 0L : revision.getAnnotationGeneration();
 
-    private List<String> tags(String tagsJson) {
-        if (tagsJson == null || tagsJson.isBlank()) {
-            return List.of();
-        }
-        try {
-            List<String> tags = JSON.str2obj(tagsJson, List.class, String.class);
-            return tags == null ? List.of() : List.copyOf(tags);
-        } catch (Exception exception) {
-            throw new IllegalArgumentException("invalid item tags", exception);
+        if (elasticsearchProperties.isEnabled()) {
+            List<ElasticsearchChunkDocument> documents = java.util.stream.IntStream.range(0, chunks.size()).mapToObj(i -> {
+                KnowledgeChunkPo c = chunks.get(i);
+                String content = rawContents.get(i);
+                String docId = revision.getOrganId() + "_" + revision.getKnowledgeId() + "_" + revisionId + "_" + c.getId();
+                return new ElasticsearchChunkDocument(
+                    docId,
+                    String.valueOf(revision.getOrganId()),
+                    String.valueOf(revision.getKnowledgeId()),
+                    String.valueOf(revisionId),
+                    String.valueOf(c.getId()),
+                    item == null || item.getDomainId() == null ? null : String.valueOf(item.getDomainId()),
+                    visibility,
+                    revision.getSourceType(),
+                    embeddingProfile,
+                    false,
+                    item == null ? null : item.getKnowledgeName(),
+                    c.getTitlePath(),
+                    content,
+                    List.of(),
+                    vectors.get(i),
+                    c.getPageStart(),
+                    c.getPageEnd(),
+                    ContentHashes.sha256Utf8(content),
+                    projectionVersion,
+                    null,
+                    null,
+                    null,
+                    annotationGeneration,
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    "DISABLED"
+                );
+            }).toList();
+            elasticsearchKnowledgeClient.upsertStaged(documents);
+            long indexedCount = elasticsearchKnowledgeClient.countRevision(revision.getOrganId(), revisionId);
+            if (indexedCount != documents.size()) {
+                throw new IllegalStateException("Elasticsearch revision document count mismatch");
+            }
+        } else {
+            milvusKnowledgeClient.validateSchema(milvusProperties.getCollectionName(), vectors.getFirst().length);
+            List<MilvusIndexEntity> entities = java.util.stream.IntStream.range(0, chunks.size()).mapToObj(i -> {
+                KnowledgeChunkPo c = chunks.get(i);
+                return new MilvusIndexEntity(c.getId(), revision.getOrganId(), revision.getKnowledgeId(), revisionId,
+                    List.of(), revision.getSourceType(), rawContents.get(i), c.getTitlePath(), c.getPageStart(), c.getPageEnd(),
+                    embeddingProfile, visibility, vectors.get(i));
+            }).toList();
+            milvusKnowledgeClient.upsertStaged(milvusProperties.getCollectionName(), entities);
+            long indexedCount = milvusKnowledgeClient.countRevision(milvusProperties.getCollectionName(), revision.getOrganId(), revisionId);
+            if (indexedCount != entities.size()) {
+                throw new IllegalStateException("Milvus revision entity count mismatch");
+            }
+            milvusKnowledgeClient.verifyStaged(milvusProperties.getCollectionName(), entities);
         }
     }
 }

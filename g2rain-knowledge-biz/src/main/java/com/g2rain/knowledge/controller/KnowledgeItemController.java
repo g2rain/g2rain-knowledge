@@ -4,6 +4,7 @@ import com.g2rain.common.model.PageData;
 import com.g2rain.common.model.PageSelectListDto;
 import com.g2rain.common.model.Result;
 import com.g2rain.knowledge.api.KnowledgeItemApi;
+import com.g2rain.knowledge.dto.KnowledgeDirectImportOptionsDto;
 import com.g2rain.knowledge.dto.KnowledgeImportOptionsDto;
 import com.g2rain.knowledge.dto.KnowledgeItemDto;
 import com.g2rain.knowledge.dto.KnowledgeItemSelectDto;
@@ -98,5 +99,14 @@ public class KnowledgeItemController implements KnowledgeItemApi {
         @ModelAttribute KnowledgeImportOptionsDto options,
         @RequestParam("files") List<MultipartFile> files) {
         return Result.success(knowledgeItemService.importFiles(options == null ? new KnowledgeImportOptionsDto() : options, files));
+    }
+
+    @Override
+    @LoginGuard
+    @PostMapping(value = "/import/direct", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<KnowledgeImportResultVo> importDirect(
+        @ModelAttribute KnowledgeDirectImportOptionsDto options,
+        @RequestParam("files") List<MultipartFile> files) {
+        return Result.success(knowledgeItemService.importDirect(options, files));
     }
 }

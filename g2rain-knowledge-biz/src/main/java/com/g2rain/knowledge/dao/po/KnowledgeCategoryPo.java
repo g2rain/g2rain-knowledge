@@ -36,6 +36,11 @@ public class KnowledgeCategoryPo extends BasePo {
     private String categoryName;
 
     /**
+     * 系统默认分类[0:否,1:是]
+     */
+    private Boolean isDefault;
+
+    /**
      * 状态[ACTIVE:有效, INACTIVE:停用]
      */
     private String status;

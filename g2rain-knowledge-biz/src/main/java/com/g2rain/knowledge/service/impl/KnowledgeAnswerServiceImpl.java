@@ -43,6 +43,10 @@ public class KnowledgeAnswerServiceImpl implements KnowledgeAnswerService {
         result.setAnswerable(retrieved.isAnswerable());
         result.setTraceId(retrieved.getTraceId());
         result.setReasonCode(retrieved.getReasonCode());
+        result.setRetrievalMode(retrieved.getRetrievalMode());
+        result.setDegraded(retrieved.isDegraded());
+        result.setDegradationReason(retrieved.getDegradationReason());
+        result.setScoreType(retrieved.getScoreType());
         result.setSources(retrieved.getSources());
         if (!retrieved.isAnswerable()) {
             result.setAnswer(NO_EVIDENCE_ANSWER);
