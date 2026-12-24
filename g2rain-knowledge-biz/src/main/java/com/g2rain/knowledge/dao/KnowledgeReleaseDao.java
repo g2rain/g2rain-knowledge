@@ -109,4 +109,19 @@ public interface KnowledgeReleaseDao {
      */
     @IgnoreIsolation
     List<KnowledgeReleasePo> selectListWithoutIsolation(KnowledgeReleaseSelectDto selectDto);
+
+    @org.apache.ibatis.annotations.Select("""
+        <script>
+        SELECT * FROM knowledge_release
+        WHERE organ_id = #{organId} AND delete_flag = 0
+          AND release_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND id &gt; #{afterId}
+        <if test="revisionId != null">AND active_revision_id = #{revisionId}</if>
+        ORDER BY id LIMIT #{limit}
+        </script>
+        """)
+    @org.apache.ibatis.annotations.ResultMap("BaseResultMap")
+    List<KnowledgeReleasePo> selectBackfillPage(@org.apache.ibatis.annotations.Param("organId") Long organId,
+        @org.apache.ibatis.annotations.Param("revisionId") Long revisionId,
+        @org.apache.ibatis.annotations.Param("afterId") long afterId,
+        @org.apache.ibatis.annotations.Param("limit") int limit);
 }

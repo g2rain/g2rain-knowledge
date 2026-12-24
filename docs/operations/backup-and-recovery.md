@@ -30,3 +30,16 @@ MySQL 的知识元数据和受控本地文件是恢复权威；Milvus 是可重�
 - Milvus 重建后，旧 revision 和跨组织 Entity 不会作为最终证据返回。
 - 解析/索引任务的租约到期和重复投递可安全恢复；人工发布后的 Milvus 派生状态可通过索引对账恢复。
 - 演练记录实际恢复时长、数据缺失、错误处理和未满足的 RPO/RTO 目标。
+
+## 已发布知识回填 Elasticsearch
+
+在独立测试索引上操作，执行期间暂停目标机构的导入、加工、发布和可见性修改。先确认 MySQL、知识文件卷和目标 ES 别名已准备好。执行回填还需启用 Elasticsearch 和 Embedding。
+
+临时设置 `G2RAIN_KNOWLEDGE_BACKFILL_ENABLED=true`，通过现有可信 Gateway 管理员身份访问。机构取自登录上下文，每次请求只处理该机构的数据。不要把此路由开放给普通调用方。验收后关闭开关。
+
+- 单篇试跑使用 `POST /knowledge_ops/index/backfill?revisionId=123&dryRun=true`。以接口返回的状态判断解析产物是否齐全。
+- 单篇写入改为 `dryRun=false`。工具根据当前发布状态恢复可搜索及公开范围，无需重新发布。
+- 批量处理时省略 `revisionId`，使用 `limit=5`。下一批将响应的 `nextAfterId` 作为 `afterId` 传入，直到返回空游标。
+- `READY` 表示试跑校验通过，`INDEXED` 表示写入并启用成功。出现 `MISSING_ARTIFACT` 或 `CONTENT_MISMATCH` 时先恢复解析产物。其他失败项可按修订单独重试。
+
+回填按当前 Embedding 配置重新计算向量。检查各机构活动版本的切片数量、全文和混合检索、公开与私有知识边界后，再切换检索流量。
