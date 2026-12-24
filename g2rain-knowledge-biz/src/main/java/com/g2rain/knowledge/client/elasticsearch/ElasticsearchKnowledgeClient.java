@@ -11,6 +11,8 @@ public interface ElasticsearchKnowledgeClient {
 
     long countRevision(Long organId, Long revisionId);
 
+    long countSearchableRevision(Long organId, Long knowledgeId, Long revisionId, String visibility);
+
     Optional<Long> maxProjectionVersion(Long organId, Long knowledgeId);
 
     Optional<Long> maxAnnotationGeneration(Long organId, Long revisionId);

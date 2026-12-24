@@ -95,6 +95,9 @@ public class KnowledgeIndexBackfillService {
             String visibility = "PUBLIC".equals(currentItem.getVisibility()) ? "PUBLIC" : "PRIVATE";
             elasticsearch.enablePublishedRevision(organId, knowledgeId, revisionId, visibility,
                 Objects.requireNonNullElse(currentItem.getProjectionVersion(), 0L));
+            if (elasticsearch.countSearchableRevision(organId, knowledgeId, revisionId, visibility) != count) {
+                return new Entry(knowledgeId, revisionId, count, "SEARCHABLE_COUNT_MISMATCH");
+            }
             return new Entry(knowledgeId, revisionId, count, "INDEXED");
         } catch (RuntimeException failure) {
             return new Entry(knowledgeId, revisionId, count, "FAILED");

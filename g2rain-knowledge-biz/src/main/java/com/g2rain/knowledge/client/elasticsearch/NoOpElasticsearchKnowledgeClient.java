@@ -19,6 +19,11 @@ public class NoOpElasticsearchKnowledgeClient implements ElasticsearchKnowledgeC
     }
 
     @Override
+    public long countSearchableRevision(Long organId, Long knowledgeId, Long revisionId, String visibility) {
+        return 0;
+    }
+
+    @Override
     public Optional<Long> maxProjectionVersion(Long organId, Long knowledgeId) {
         return Optional.empty();
     }

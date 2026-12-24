@@ -56,7 +56,7 @@ public class RestElasticsearchKnowledgeClient implements ElasticsearchKnowledgeC
                 .document(toMap(doc)))));
         }
         try {
-            BulkResponse response = client.bulk(BulkRequest.of(b -> b.operations(ops)));
+            BulkResponse response = client.bulk(BulkRequest.of(b -> b.operations(ops).refresh(co.elastic.clients.elasticsearch._types.Refresh.WaitFor)));
             if (response.errors()) {
                 throw new BusinessException(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
             }
@@ -77,6 +77,21 @@ public class RestElasticsearchKnowledgeClient implements ElasticsearchKnowledgeC
             return response.count();
         } catch (IOException exception) {
             log.error("elasticsearch count failed");
+            throw new BusinessException(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
+        }
+    }
+
+    @Override
+    public long countSearchableRevision(Long organId, Long knowledgeId, Long revisionId, String visibility) {
+        try {
+            return client.count(c -> c.index(properties.getReadAlias()).query(q -> q.bool(b -> b
+                .filter(f -> f.term(t -> t.field("organ_id").value(String.valueOf(organId))))
+                .filter(f -> f.term(t -> t.field("knowledge_id").value(String.valueOf(knowledgeId))))
+                .filter(f -> f.term(t -> t.field("revision_id").value(String.valueOf(revisionId))))
+                .filter(f -> f.term(t -> t.field("searchable").value(true)))
+                .filter(f -> f.term(t -> t.field("visibility").value(visibility)))))).count();
+        } catch (IOException exception) {
+            log.error("elasticsearch searchable revision count failed");
             throw new BusinessException(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
         }
     }
@@ -189,7 +204,7 @@ public class RestElasticsearchKnowledgeClient implements ElasticsearchKnowledgeC
         params.put("projectionVersion", co.elastic.clients.json.JsonData.of(projectionVersion));
         params.put("visibility", co.elastic.clients.json.JsonData.of(visibility));
         try {
-            client.updateByQuery(UpdateByQueryRequest.of(u -> u
+            var response = client.updateByQuery(UpdateByQueryRequest.of(u -> u
                 .index(properties.getWriteAlias())
                 .query(q -> q.bool(b -> b
                     .filter(f -> f.term(t -> t.field("organ_id").value(String.valueOf(organId))))
@@ -197,6 +212,9 @@ public class RestElasticsearchKnowledgeClient implements ElasticsearchKnowledgeC
                     .filter(f -> f.term(t -> t.field("revision_id").value(String.valueOf(revisionId))))))
                 .script(sc -> sc.lang("painless").source(script).params(params))
                 .refresh(true)));
+            if (Boolean.TRUE.equals(response.timedOut()) || !response.failures().isEmpty()) {
+                throw new BusinessException(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
+            }
         } catch (IOException exception) {
             log.error("elasticsearch update revision scalars failed");
             throw new BusinessException(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
