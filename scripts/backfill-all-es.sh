@@ -1,26 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ $# -lt 1 || $# -gt 2 || ! "$1" =~ ^https?://[^[:space:]\"\\]+$ || "${2:-dry-run}" != dry-run && "${2:-dry-run}" != --apply ]]; then
-  echo "Usage: bash $0 <gateway-service-base-url> [--apply]" >&2
+if [[ $# -lt 1 || $# -gt 2 || ! "${1:-}" =~ ^[1-9][0-9]*$ ]] ||
+   [[ $# -eq 2 && "$2" != --apply ]]; then
+  echo "Usage inside g2rain-knowledge: bash $0 <organ-id> [--apply]" >&2
   exit 2
 fi
-base="${1%/}"
+organ_id="$1"
 mode="${2:-dry-run}"
+endpoint='http://127.0.0.1:8080/knowledge_ops/index/backfill'
 for tool in curl python3; do
-  command -v "$tool" >/dev/null || { echo "Missing host dependency: $tool" >&2; exit 2; }
+  command -v "$tool" >/dev/null || { echo "Missing container dependency: $tool" >&2; exit 2; }
 done
-if [[ -z "${KNOWLEDGE_TOKEN:-}" ]]; then
-  read -rsp 'Gateway administrator bearer token: ' KNOWLEDGE_TOKEN
-  printf '\n' >&2
-fi
-[[ "$KNOWLEDGE_TOKEN" =~ ^[A-Za-z0-9._~+/=-]+$ ]] || { echo 'Invalid token' >&2; exit 2; }
 
 scan() {
   local dry_run="$1" expected="$2" after=0 next response
   while :; do
-    response=$(printf 'header = "Authorization: Bearer %s"\n' "$KNOWLEDGE_TOKEN" |
-      curl --config - --silent --show-error --fail-with-body --connect-timeout 10 --max-time 600 \
-        --request POST "$base/knowledge_ops/index/backfill?dryRun=$dry_run&afterId=$after&limit=5") || {
+    response=$(curl --disable --noproxy 127.0.0.1 --silent --show-error --fail-with-body \
+      --connect-timeout 10 --max-time 600 --request POST \
+      -H "X-ORGAN-ID: $organ_id" -H 'X-ADMIN-COMPANY: true' \
+      "$endpoint?dryRun=$dry_run&afterId=$after&limit=5") || {
       printf '%s\n' "$response" >&2
       return 1
     }
