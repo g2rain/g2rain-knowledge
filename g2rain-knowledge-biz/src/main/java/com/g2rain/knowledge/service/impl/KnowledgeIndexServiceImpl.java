@@ -50,7 +50,12 @@ public class KnowledgeIndexServiceImpl implements KnowledgeIndexService {
         List<String> embeddingContents = chunks.stream()
             .map(c -> knowledgeStorageClient.readChunkForEmbedding(revision.getParsedStoragePath(), c.getSourceLocator()))
             .toList();
+        var logger = org.slf4j.LoggerFactory.getLogger(KnowledgeIndexServiceImpl.class);
+        logger.info("Index embedding start: revisionId={}, chunks={}, dimension={}",
+            revisionId, embeddingContents.size(), embeddingProperties.getDimension());
         List<float[]> vectors = embeddingClient.embed(embeddingContents);
+        logger.info("Index embedding complete: revisionId={}, vectors={}, firstDimension={}",
+            revisionId, vectors.size(), vectors.isEmpty() ? 0 : vectors.getFirst().length);
         String embeddingProfile = embeddingProperties.getModelName() + "-" + embeddingProperties.getDimension();
         String visibility = item == null || item.getVisibility() == null || item.getVisibility().isBlank()
             ? "PRIVATE" : item.getVisibility();
@@ -94,6 +99,7 @@ public class KnowledgeIndexServiceImpl implements KnowledgeIndexService {
             }).toList();
             elasticsearchKnowledgeClient.upsertStaged(documents);
             long indexedCount = elasticsearchKnowledgeClient.countRevision(revision.getOrganId(), revisionId);
+            logger.info("ES staged count: revisionId={}, expected={}, actual={}", revisionId, documents.size(), indexedCount);
             if (indexedCount != documents.size()) {
                 throw new IllegalStateException("Elasticsearch revision document count mismatch");
             }

@@ -2,6 +2,8 @@ package com.g2rain.knowledge.client.elasticsearch;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.FieldValue;
+import co.elastic.clients.elasticsearch._types.ElasticsearchException;
+import co.elastic.clients.elasticsearch._types.ErrorCause;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.BulkRequest;
 import co.elastic.clients.elasticsearch.core.BulkResponse;
@@ -45,6 +47,9 @@ public class RestElasticsearchKnowledgeClient implements ElasticsearchKnowledgeC
         Long knowledgeId = Long.valueOf(documents.getFirst().knowledgeId());
         long incomingProjection = documents.getFirst().projectionVersion();
         Long storedProjection = maxProjectionVersion(organId, knowledgeId).orElse(0L);
+        log.info("ES staged write: organId={}, knowledgeId={}, revisionId={}, writeAlias={}, documents={}, targetVersion={}, storedVersion={}",
+            organId, knowledgeId, documents.getFirst().revisionId(), properties.getWriteAlias(), documents.size(),
+            incomingProjection, storedProjection);
         if (ProjectionWriteGate.rejectStaleProjection(storedProjection, incomingProjection)) {
             throw new BusinessException(KnowledgeErrorCode.PROJECTION_VERSION_STALE);
         }
@@ -57,11 +62,18 @@ public class RestElasticsearchKnowledgeClient implements ElasticsearchKnowledgeC
         }
         try {
             BulkResponse response = client.bulk(BulkRequest.of(b -> b.operations(ops).refresh(co.elastic.clients.elasticsearch._types.Refresh.WaitFor)));
+            log.info("ES bulk response: revisionId={}, tookMs={}, items={}, errors={}",
+                documents.getFirst().revisionId(), response.took(), response.items().size(), response.errors());
             if (response.errors()) {
+                response.items().stream().filter(item -> item.error() != null).limit(5).forEach(item ->
+                    log.warn("ES bulk item failed: status={}, errorTypes={}", item.status(), errorTypes(item.error())));
                 throw new BusinessException(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
             }
+        } catch (ElasticsearchException exception) {
+            log.warn("ES bulk rejected: httpStatus={}, errorTypes={}", exception.status(), errorTypes(exception.error()));
+            throw exception;
         } catch (IOException exception) {
-            log.error("elasticsearch bulk upsert failed");
+            log.warn("ES bulk transport failed: exceptionType={}", exception.getClass().getSimpleName());
             throw new BusinessException(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
         }
     }
@@ -203,6 +215,8 @@ public class RestElasticsearchKnowledgeClient implements ElasticsearchKnowledgeC
         params.put("searchable", co.elastic.clients.json.JsonData.of(searchable));
         params.put("projectionVersion", co.elastic.clients.json.JsonData.of(projectionVersion));
         params.put("visibility", co.elastic.clients.json.JsonData.of(visibility));
+        log.info("ES revision update: organId={}, knowledgeId={}, revisionId={}, writeAlias={}, searchable={}, visibility={}, targetVersion={}",
+            organId, knowledgeId, revisionId, properties.getWriteAlias(), searchable, visibility, projectionVersion);
         try {
             var response = client.updateByQuery(UpdateByQueryRequest.of(u -> u
                 .index(properties.getWriteAlias())
@@ -212,13 +226,33 @@ public class RestElasticsearchKnowledgeClient implements ElasticsearchKnowledgeC
                     .filter(f -> f.term(t -> t.field("revision_id").value(String.valueOf(revisionId))))))
                 .script(sc -> sc.lang("painless").source(script).params(params))
                 .refresh(true)));
+            log.info("ES revision update result: revisionId={}, total={}, updated={}, noops={}, conflicts={}, batches={}, timedOut={}, failures={}",
+                revisionId, response.total(), response.updated(), response.noops(), response.versionConflicts(),
+                response.batches(), response.timedOut(), response.failures().size());
             if (Boolean.TRUE.equals(response.timedOut()) || !response.failures().isEmpty()) {
+                response.failures().stream().limit(5).forEach(failure ->
+                    log.warn("ES revision update item failed: revisionId={}, status={}, errorTypes={}",
+                        revisionId, failure.status(), errorTypes(failure.cause())));
                 throw new BusinessException(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
             }
+        } catch (ElasticsearchException exception) {
+            log.warn("ES revision update rejected: revisionId={}, httpStatus={}, errorTypes={}",
+                revisionId, exception.status(), errorTypes(exception.error()));
+            throw exception;
         } catch (IOException exception) {
-            log.error("elasticsearch update revision scalars failed");
+            log.warn("ES revision update transport failed: revisionId={}, exceptionType={}",
+                revisionId, exception.getClass().getSimpleName());
             throw new BusinessException(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
         }
+    }
+
+    private static List<String> errorTypes(ErrorCause cause) {
+        List<String> types = new ArrayList<>();
+        for (int depth = 0; cause != null && depth < 6; depth++, cause = cause.causedBy()) {
+            types.add(cause.type());
+            cause.rootCause().stream().limit(3).map(ErrorCause::type).forEach(types::add);
+        }
+        return types;
     }
 
     private static FieldValue toFieldValue(Object value) {

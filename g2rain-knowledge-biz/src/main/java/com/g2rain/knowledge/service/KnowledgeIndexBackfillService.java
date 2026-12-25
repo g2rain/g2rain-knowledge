@@ -101,7 +101,10 @@ public class KnowledgeIndexBackfillService {
             elasticsearch.enablePublishedRevision(organId, knowledgeId, revisionId, visibility,
                 Objects.requireNonNullElse(currentItem.getProjectionVersion(), 0L));
             stage = "VERIFY_SEARCH";
-            if (elasticsearch.countSearchableRevision(organId, knowledgeId, revisionId, visibility) != count) {
+            long searchableCount = elasticsearch.countSearchableRevision(organId, knowledgeId, revisionId, visibility);
+            log.info("Backfill search verification: organId={}, revisionId={}, readAlias={}, expected={}, actual={}",
+                organId, revisionId, properties.getReadAlias(), count, searchableCount);
+            if (searchableCount != count) {
                 return new Entry(knowledgeId, revisionId, count, "SEARCHABLE_COUNT_MISMATCH");
             }
             return new Entry(knowledgeId, revisionId, count, "INDEXED");
