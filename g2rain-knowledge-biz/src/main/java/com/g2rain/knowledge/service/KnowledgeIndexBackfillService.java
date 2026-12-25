@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+@lombok.extern.slf4j.Slf4j
 @Service
 public class KnowledgeIndexBackfillService {
 
@@ -51,6 +52,7 @@ public class KnowledgeIndexBackfillService {
         Long revisionId = release.getActiveRevisionId();
         Long knowledgeId = release.getKnowledgeId();
         int count = 0;
+        String stage = "VALIDATION";
         try {
             var revision = revisions.selectById(revisionId);
             var item = items.selectById(knowledgeId);
@@ -83,7 +85,9 @@ public class KnowledgeIndexBackfillService {
             if (dryRun) {
                 return new Entry(knowledgeId, revisionId, count, "READY");
             }
+            stage = "INDEX_BUILD";
             index.index(revisionId);
+            stage = "PUBLICATION_CHECK";
             var currentRelease = releases.selectById(release.getId());
             var currentItem = items.selectById(knowledgeId);
             if (currentRelease == null || currentItem == null
@@ -93,14 +97,18 @@ public class KnowledgeIndexBackfillService {
                 return new Entry(knowledgeId, revisionId, count, "STATE_CHANGED");
             }
             String visibility = "PUBLIC".equals(currentItem.getVisibility()) ? "PUBLIC" : "PRIVATE";
+            stage = "ENABLE_SEARCH";
             elasticsearch.enablePublishedRevision(organId, knowledgeId, revisionId, visibility,
                 Objects.requireNonNullElse(currentItem.getProjectionVersion(), 0L));
+            stage = "VERIFY_SEARCH";
             if (elasticsearch.countSearchableRevision(organId, knowledgeId, revisionId, visibility) != count) {
                 return new Entry(knowledgeId, revisionId, count, "SEARCHABLE_COUNT_MISMATCH");
             }
             return new Entry(knowledgeId, revisionId, count, "INDEXED");
         } catch (RuntimeException failure) {
-            return new Entry(knowledgeId, revisionId, count, "FAILED");
+            log.warn("Backfill failed: organId={}, knowledgeId={}, revisionId={}, stage={}, exceptionType={}",
+                organId, knowledgeId, revisionId, stage, failure.getClass().getSimpleName());
+            return new Entry(knowledgeId, revisionId, count, stage + "_FAILED");
         }
     }
 
