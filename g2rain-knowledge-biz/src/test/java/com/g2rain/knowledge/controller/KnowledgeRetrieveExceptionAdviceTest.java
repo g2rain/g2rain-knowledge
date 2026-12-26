@@ -27,16 +27,16 @@ class KnowledgeRetrieveExceptionAdviceTest {
     }
 
     @Test
-    void mapsMilvusDependencyFailureWithMilvusCode() {
+    void mapsElasticsearchDependencyFailure() {
         ExceptionProcessor processor = (ex, locale) -> Result.error(ex.getErrorCode(), ex.getErrorMessage());
         KnowledgeRetrieveExceptionAdvice advice = new KnowledgeRetrieveExceptionAdvice(processor);
 
         ResponseEntity<Result<Void>> response = advice.handleDependencyUnavailable(
-            new KnowledgeDependencyException("milvus", KnowledgeErrorCode.MILVUS_OPERATION_FAILED));
+            new KnowledgeDependencyException("elasticsearch", KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE));
 
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
         assertNotNull(response.getBody());
-        assertEquals(KnowledgeErrorCode.MILVUS_OPERATION_FAILED.code(), response.getBody().getErrorCode());
-        assertEquals("向量库服务调用失败", response.getBody().getErrorMessage());
+        assertEquals(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE.code(), response.getBody().getErrorCode());
+        assertEquals("知识检索依赖暂不可用", response.getBody().getErrorMessage());
     }
 }

@@ -113,7 +113,7 @@ public interface KnowledgeChunkDao {
     List<KnowledgeChunkPo> selectListWithoutIsolation(KnowledgeChunkSelectDto selectDto);
 
     /**
-     * Marks all chunks of a revision as INDEXED after Milvus staged upsert succeeds.
+     * Marks all chunks of a revision as INDEXED after Elasticsearch staged upsert succeeds.
      */
     int markIndexedByRevisionId(@Param("revisionId") Long revisionId, @Param("updateTime") LocalDateTime updateTime);
 

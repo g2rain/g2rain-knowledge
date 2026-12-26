@@ -54,7 +54,7 @@ public interface KnowledgeItemService {
     int delete(Long id);
 
     /**
-     * 专用命令：修改主题共享范围（PRIVATE/PUBLIC），并同步 Milvus 标量。
+     * 专用命令：修改主题共享范围（PRIVATE/PUBLIC），并同步 Elasticsearch 标量。
      */
     void setVisibility(KnowledgeVisibilityDto dto);
 

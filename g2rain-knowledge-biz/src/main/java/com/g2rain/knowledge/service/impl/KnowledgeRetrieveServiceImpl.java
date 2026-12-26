@@ -6,10 +6,6 @@ import com.g2rain.common.web.PrincipalContextHolder;
 import com.g2rain.knowledge.client.Deadline;
 import com.g2rain.knowledge.client.KnowledgeDependencyException;
 import com.g2rain.knowledge.client.elasticsearch.ElasticsearchKnowledgeClient;
-import com.g2rain.knowledge.client.elasticsearch.ElasticsearchProperties;
-import com.g2rain.knowledge.client.milvus.MilvusKnowledgeClient;
-import com.g2rain.knowledge.client.milvus.MilvusProperties;
-import com.g2rain.knowledge.client.milvus.MilvusSearchCandidate;
 import com.g2rain.knowledge.client.model.EmbeddingClient;
 import com.g2rain.knowledge.client.model.KnowledgeRerankClient;
 import com.g2rain.knowledge.client.model.KnowledgeRerankProperties;
@@ -35,15 +31,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Retrieves candidates from ES (hybrid) or Milvus, then MySQL-verifies evidence. */
+/** Retrieves candidates from ES (hybrid) or Elasticsearch, then MySQL-verifies evidence. */
 @Service
 public class KnowledgeRetrieveServiceImpl implements KnowledgeRetrieveService {
     private static final Set<String> DEPENDENCY_CODES = Set.of(
         KnowledgeErrorCode.EMBEDDING_NOT_CONFIGURED.code(),
         KnowledgeErrorCode.EMBEDDING_OPERATION_FAILED.code(),
         KnowledgeErrorCode.EMBEDDING_INVALID_RESPONSE.code(),
-        KnowledgeErrorCode.MILVUS_OPERATION_FAILED.code(),
-        KnowledgeErrorCode.MILVUS_INVALID_RESPONSE.code(),
         KnowledgeErrorCode.RERANK_NOT_CONFIGURED.code(),
         KnowledgeErrorCode.RERANK_OPERATION_FAILED.code(),
         KnowledgeErrorCode.RERANK_INVALID_RESPONSE.code(),
@@ -58,10 +52,7 @@ public class KnowledgeRetrieveServiceImpl implements KnowledgeRetrieveService {
     @Resource private EmbeddingClient embeddingClient;
     @Resource private KnowledgeRerankClient knowledgeRerankClient;
     @Resource private KnowledgeRerankProperties rerankProperties;
-    @Resource private MilvusKnowledgeClient milvusKnowledgeClient;
-    @Resource private MilvusProperties milvusProperties;
     @Resource private ElasticsearchKnowledgeClient elasticsearchKnowledgeClient;
-    @Resource private ElasticsearchProperties elasticsearchProperties;
     @Resource private KnowledgeRetrieveProperties retrieveProperties;
     @Resource private KnowledgeDomainDao knowledgeDomainDao;
     @Resource private OntologyQueryEnhancer ontologyQueryEnhancer;
@@ -78,10 +69,7 @@ public class KnowledgeRetrieveServiceImpl implements KnowledgeRetrieveService {
         KnowledgeDomainPo defaultDomain = knowledgeDomainDao.selectDefaultByOrganId(organId);
         query = ontologyQueryEnhancer.enhanceOrOriginal(query, defaultDomain);
 
-        if (elasticsearchProperties.isEnabled()) {
-            return retrieveElasticsearch(deadline, organId, includePublic, query, topK);
-        }
-        return retrieveMilvus(deadline, organId, includePublic, query, topK);
+        return retrieveElasticsearch(deadline, organId, includePublic, query, topK);
     }
 
     private KnowledgeRetrieveVo retrieveElasticsearch(Deadline deadline, Long organId, boolean includePublic,
@@ -159,41 +147,6 @@ public class KnowledgeRetrieveServiceImpl implements KnowledgeRetrieveService {
         result.setRetrievalMode(retrievalMode);
         result.setDegraded(degraded);
         result.setDegradationReason(degradationReason);
-        result.setScoreType(scoreType);
-        result.setSources(List.copyOf(sources));
-        return result;
-    }
-
-    private KnowledgeRetrieveVo retrieveMilvus(Deadline deadline, Long organId, boolean includePublic,
-                                               String query, int topK) {
-        deadline.check();
-        float[] vector = dependency("embedding", () -> embeddingClient.embed(List.of(query)).getFirst());
-        deadline.check();
-        List<MilvusSearchCandidate> candidates = dependency("milvus", () -> milvusKnowledgeClient.search(
-            milvusProperties.getCollectionName(), organId, includePublic, List.of(), List.of(), vector,
-            Math.min(retrieveProperties.getMaxTopK() * 3, topK * 3)));
-
-        List<KnowledgeEvidenceVo> verified = new ArrayList<>();
-        for (MilvusSearchCandidate candidate : candidates) {
-            deadline.check();
-            knowledgePublicEvidenceVerifier.verifyCandidate(organId, includePublic, candidate)
-                .ifPresent(verified::add);
-        }
-        deadline.check();
-        String scoreType = "VECTOR";
-        List<KnowledgeEvidenceVo> sources;
-        if (rerankProperties.isEnabled() && !verified.isEmpty()) {
-            sources = rerank(query, verified, topK);
-            scoreType = "RERANK";
-        } else {
-            sources = verified.stream().limit(topK).toList();
-        }
-        KnowledgeRetrieveVo result = new KnowledgeRetrieveVo();
-        result.setAnswerable(!sources.isEmpty());
-        result.setTraceId(PrincipalContextHolder.getTraceId());
-        result.setReasonCode(sources.isEmpty() ? "NO_EVIDENCE" : null);
-        result.setRetrievalMode("VECTOR");
-        result.setDegraded(false);
         result.setScoreType(scoreType);
         result.setSources(List.copyOf(sources));
         return result;

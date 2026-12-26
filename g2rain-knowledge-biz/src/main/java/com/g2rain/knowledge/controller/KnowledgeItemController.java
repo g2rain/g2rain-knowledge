@@ -68,7 +68,7 @@ public class KnowledgeItemController implements KnowledgeItemApi {
 
     @PostMapping("/visibility")
     @LoginGuard
-    @Operation(summary = "设置知识共享范围", description = "专用命令修改 PRIVATE/PUBLIC，并同步 Milvus 标量")
+    @Operation(summary = "设置知识共享范围", description = "专用命令修改 PRIVATE/PUBLIC，并同步 Elasticsearch 标量")
     public Result<Void> setVisibility(@RequestBody KnowledgeVisibilityDto dto) {
         knowledgeItemService.setVisibility(dto);
         return Result.success(null);

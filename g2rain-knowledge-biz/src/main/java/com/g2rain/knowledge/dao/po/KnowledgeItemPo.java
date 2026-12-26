@@ -66,7 +66,7 @@ public class KnowledgeItemPo extends BasePo {
     private String description;
 
     /**
-     * 运营与同主题并列排序优先级，数值越大越靠前；不写入Milvus过滤
+     * 运营与同主题并列排序优先级，数值越大越靠前；不写入Elasticsearch过滤
      */
     private Integer priority;
 

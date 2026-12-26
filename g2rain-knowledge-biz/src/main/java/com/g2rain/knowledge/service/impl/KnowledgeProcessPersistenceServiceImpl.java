@@ -29,7 +29,7 @@ public class KnowledgeProcessPersistenceServiceImpl implements KnowledgeProcessP
     @Override
     @Transactional
     public void saveParsed(KnowledgeRevisionPo revision, String parsedPath, List<ChunkContent> chunks, String parserName) {
-        // Separate from index: retry clears previous chunk rows after Embedding/Milvus failure.
+        // Separate from index: retry clears previous chunk rows after Embedding/Elasticsearch failure.
         knowledgeChunkDao.deletePhysicalByRevisionId(revision.getId());
         List<KnowledgeChunkPo> rows = chunks.stream().map(chunk -> {
             KnowledgeChunkPo row = new KnowledgeChunkPo();

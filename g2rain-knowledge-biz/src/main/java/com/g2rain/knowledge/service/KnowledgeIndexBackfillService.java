@@ -33,9 +33,6 @@ public class KnowledgeIndexBackfillService {
     public Page run(Long revisionId, long afterId, int limit, boolean dryRun) {
         access.requireAdminCompany();
         Long organId = access.requireOrganId();
-        if (!dryRun && !properties.isEnabled()) {
-            throw new BusinessException(KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
-        }
         var rows = releases.selectBackfillPage(organId, revisionId, afterId, limit + 1);
         var results = new ArrayList<Entry>();
         for (var release : rows.stream().limit(limit).toList()) {

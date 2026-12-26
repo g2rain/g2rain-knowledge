@@ -3,9 +3,6 @@ package com.g2rain.knowledge.service.impl;
 import com.g2rain.common.exception.BusinessException;
 import com.g2rain.common.utils.Moments;
 import com.g2rain.knowledge.client.elasticsearch.ElasticsearchKnowledgeClient;
-import com.g2rain.knowledge.client.elasticsearch.ElasticsearchProperties;
-import com.g2rain.knowledge.client.milvus.MilvusKnowledgeClient;
-import com.g2rain.knowledge.client.milvus.MilvusProperties;
 import com.g2rain.knowledge.dao.KnowledgeItemDao;
 import com.g2rain.knowledge.dao.KnowledgeReleaseDao;
 import com.g2rain.knowledge.dao.po.KnowledgeItemPo;
@@ -32,13 +29,7 @@ public class KnowledgeVisibilitySyncServiceImpl implements KnowledgeVisibilitySy
     @Resource
     private KnowledgeReleaseDao knowledgeReleaseDao;
     @Resource
-    private MilvusKnowledgeClient milvusKnowledgeClient;
-    @Resource
-    private MilvusProperties milvusProperties;
-    @Resource
     private ElasticsearchKnowledgeClient elasticsearchKnowledgeClient;
-    @Resource
-    private ElasticsearchProperties elasticsearchProperties;
     @Resource
     private KnowledgeSyncTaskService knowledgeSyncTaskService;
 
@@ -79,12 +70,7 @@ public class KnowledgeVisibilitySyncServiceImpl implements KnowledgeVisibilitySy
         if (schedulerEnabled) {
             return;
         }
-        if (elasticsearchProperties.isEnabled()) {
-            elasticsearchKnowledgeClient.enablePublishedRevision(
-                item.getOrganId(), knowledgeId, revisionId, visibility, nextVersion);
-        } else {
-            milvusKnowledgeClient.setVisibility(
-                milvusProperties.getCollectionName(), item.getOrganId(), revisionId, visibility);
-        }
+        elasticsearchKnowledgeClient.enablePublishedRevision(
+            item.getOrganId(), knowledgeId, revisionId, visibility, nextVersion);
     }
 }

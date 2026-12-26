@@ -10,9 +10,6 @@ import com.g2rain.common.utils.Moments;
 import com.g2rain.common.validation.Validations;
 import com.g2rain.knowledge.converter.KnowledgeReleaseConverter;
 import com.g2rain.knowledge.client.elasticsearch.ElasticsearchKnowledgeClient;
-import com.g2rain.knowledge.client.elasticsearch.ElasticsearchProperties;
-import com.g2rain.knowledge.client.milvus.MilvusKnowledgeClient;
-import com.g2rain.knowledge.client.milvus.MilvusProperties;
 import com.g2rain.knowledge.dao.KnowledgeItemDao;
 import com.g2rain.knowledge.dao.KnowledgeReleaseDao;
 import com.g2rain.knowledge.dao.KnowledgeRevisionDao;
@@ -65,13 +62,7 @@ public class KnowledgeReleaseServiceImpl implements KnowledgeReleaseService {
     @Resource
     private KnowledgeAccessService knowledgeAccessService;
     @Resource
-    private MilvusKnowledgeClient milvusKnowledgeClient;
-    @Resource
-    private MilvusProperties milvusProperties;
-    @Resource
     private ElasticsearchKnowledgeClient elasticsearchKnowledgeClient;
-    @Resource
-    private ElasticsearchProperties elasticsearchProperties;
     @Resource
     private KnowledgePublicWriteGuard knowledgePublicWriteGuard;
     @Resource
@@ -243,20 +234,12 @@ public class KnowledgeReleaseServiceImpl implements KnowledgeReleaseService {
             return;
         }
         // 调度器关闭时同步落地，避免任务永久挂起。
-        if (elasticsearchProperties.isEnabled()) {
-            if (searchable) {
-                elasticsearchKnowledgeClient.enablePublishedRevision(
-                    organId, knowledgeId, revisionId, visibility, projectionVersion);
-            } else {
-                elasticsearchKnowledgeClient.setSearchable(
-                    organId, knowledgeId, revisionId, false, projectionVersion);
-            }
-        } else if (searchable) {
-            milvusKnowledgeClient.enablePublishedRevision(
-                milvusProperties.getCollectionName(), organId, revisionId, visibility);
+        if (searchable) {
+            elasticsearchKnowledgeClient.enablePublishedRevision(
+                organId, knowledgeId, revisionId, visibility, projectionVersion);
         } else {
-            milvusKnowledgeClient.setSearchable(
-                milvusProperties.getCollectionName(), organId, revisionId, false);
+            elasticsearchKnowledgeClient.setSearchable(
+                organId, knowledgeId, revisionId, false, projectionVersion);
         }
     }
 

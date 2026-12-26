@@ -2,9 +2,6 @@ package com.g2rain.knowledge.service.impl;
 
 import com.g2rain.knowledge.client.KnowledgeDependencyException;
 import com.g2rain.knowledge.client.elasticsearch.ElasticsearchKnowledgeClient;
-import com.g2rain.knowledge.client.elasticsearch.ElasticsearchProperties;
-import com.g2rain.knowledge.client.milvus.MilvusKnowledgeClient;
-import com.g2rain.knowledge.client.milvus.MilvusProperties;
 import com.g2rain.knowledge.client.model.EmbeddingClient;
 import com.g2rain.knowledge.client.model.KnowledgeRerankClient;
 import com.g2rain.knowledge.client.model.KnowledgeRerankProperties;
@@ -52,10 +49,7 @@ class KnowledgeRetrieveServiceImplEsTest {
     @Mock private EmbeddingClient embeddingClient;
     @Mock private KnowledgeRerankClient knowledgeRerankClient;
     @Mock private KnowledgeRerankProperties rerankProperties;
-    @Mock private MilvusKnowledgeClient milvusKnowledgeClient;
-    @Mock private MilvusProperties milvusProperties;
     @Mock private ElasticsearchKnowledgeClient elasticsearchKnowledgeClient;
-    @Mock private ElasticsearchProperties elasticsearchProperties;
     @Mock private KnowledgeRetrieveProperties retrieveProperties;
     @Mock private KnowledgeDomainDao knowledgeDomainDao;
     @Mock private OntologyQueryEnhancer ontologyQueryEnhancer;
@@ -67,7 +61,6 @@ class KnowledgeRetrieveServiceImplEsTest {
         when(retrieveProperties.getTotalTimeoutMs()).thenReturn(8000L);
         when(retrieveProperties.getDefaultTopK()).thenReturn(5);
         when(retrieveProperties.getMaxTopK()).thenReturn(20);
-        when(elasticsearchProperties.isEnabled()).thenReturn(true);
         when(rerankProperties.isEnabled()).thenReturn(false);
         when(knowledgeDomainDao.selectDefaultByOrganId(1L)).thenReturn(null);
         when(ontologyQueryEnhancer.enhanceOrOriginal(any(), any())).thenAnswer(inv -> inv.getArgument(0));
@@ -94,7 +87,6 @@ class KnowledgeRetrieveServiceImplEsTest {
         assertTrue(result.isDegraded());
         assertEquals("EMBEDDING_UNAVAILABLE", result.getDegradationReason());
         assertEquals("LEXICAL", result.getScoreType());
-        verify(milvusKnowledgeClient, never()).search(any(), anyLong(), anyBoolean(), any(), any(), any(), anyInt());
     }
 
     @Test

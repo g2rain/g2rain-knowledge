@@ -2,9 +2,6 @@ package com.g2rain.knowledge.service.impl;
 
 import com.g2rain.knowledge.client.elasticsearch.ElasticsearchChunkDocument;
 import com.g2rain.knowledge.client.elasticsearch.ElasticsearchKnowledgeClient;
-import com.g2rain.knowledge.client.elasticsearch.ElasticsearchProperties;
-import com.g2rain.knowledge.client.milvus.MilvusKnowledgeClient;
-import com.g2rain.knowledge.client.milvus.MilvusProperties;
 import com.g2rain.knowledge.client.model.EmbeddingClient;
 import com.g2rain.knowledge.client.model.EmbeddingProperties;
 import com.g2rain.knowledge.client.storage.KnowledgeStorageClient;
@@ -39,10 +36,7 @@ class KnowledgeIndexServiceImplTest {
     @Mock private KnowledgeStorageClient knowledgeStorageClient;
     @Mock private EmbeddingClient embeddingClient;
     @Mock private EmbeddingProperties embeddingProperties;
-    @Mock private MilvusKnowledgeClient milvusKnowledgeClient;
-    @Mock private MilvusProperties milvusProperties;
     @Mock private ElasticsearchKnowledgeClient elasticsearchKnowledgeClient;
-    @Mock private ElasticsearchProperties elasticsearchProperties;
     @InjectMocks private KnowledgeIndexServiceImpl service;
 
     @Test
@@ -77,7 +71,6 @@ class KnowledgeIndexServiceImplTest {
         when(embeddingClient.embed(List.of("embed"))).thenReturn(List.of(new float[]{0.1f, 0.2f}));
         when(embeddingProperties.getModelName()).thenReturn("qwen");
         when(embeddingProperties.getDimension()).thenReturn(4096);
-        when(elasticsearchProperties.isEnabled()).thenReturn(true);
         when(elasticsearchKnowledgeClient.countRevision(1L, 100L)).thenReturn(1L);
 
         service.index(100L);
@@ -85,7 +78,6 @@ class KnowledgeIndexServiceImplTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<ElasticsearchChunkDocument>> docs = ArgumentCaptor.forClass(List.class);
         verify(elasticsearchKnowledgeClient).upsertStaged(docs.capture());
-        verify(milvusKnowledgeClient, never()).upsertStaged(any(), any());
         assertEquals(1, docs.getValue().size());
         ElasticsearchChunkDocument doc = docs.getValue().getFirst();
         assertEquals("1_2_100_11", doc.id());

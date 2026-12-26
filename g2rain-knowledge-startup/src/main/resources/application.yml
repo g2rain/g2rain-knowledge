@@ -42,12 +42,7 @@ g2rain:
       encoding-format: ${KNOWLEDGE_EMBEDDING_ENCODING_FORMAT:}
       connect-timeout: ${MODEL_NEXUS_CONNECT_TIMEOUT:5s}
       read-timeout: ${MODEL_NEXUS_READ_TIMEOUT:30s}
-    milvus:
-      uri: ${MILVUS_URI:http://milvus:19530}
-      token: ${MILVUS_TOKEN:}
-      collection-name: ${KNOWLEDGE_MILVUS_COLLECTION:g2rain_knowledge_chunks_qwen_4096_v1}
     elasticsearch:
-      enabled: ${KNOWLEDGE_ELASTICSEARCH_ENABLED:false}
       uri: ${KNOWLEDGE_ELASTICSEARCH_URL:http://elasticsearch:9200}
       username: ${KNOWLEDGE_ELASTICSEARCH_USERNAME:knowledge_service}
       password: ${KNOWLEDGE_ELASTICSEARCH_PASSWORD:}

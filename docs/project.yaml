@@ -63,9 +63,9 @@ intendedRuntime:
   language: Java
   storage: local persistent disk
   metadataStore: MySQL
-  vectorStore: Milvus
+  vectorStore: Elasticsearch
   searchStorePlanned: Elasticsearch
-  runtimeNote: RQ-009 二次确认已通过；P1 起 deploy 使用 g2rain/elasticsearch-smartcn（analysis-smartcn）；迁移完成前现网检索仍可为 Milvus；全新部署可仅 ES
+  runtimeNote: Knowledge 使用 Elasticsearch 提供全文和向量检索。
   parser: Docling Serve
   dependencies:
     - Model Nexus embeddings（POST /v1/embeddings）
@@ -81,9 +81,6 @@ publicContracts:
 plannedConfiguration:
   - KNOWLEDGE_STORAGE_ROOT
   - DOCLING_BASE_URL
-  - MILVUS_URI
-  - MILVUS_TOKEN
-  - KNOWLEDGE_MILVUS_COLLECTION
   - ELASTICSEARCH_URI
   - KNOWLEDGE_ES_INDEX_ALIAS
   - MYSQL_HOST

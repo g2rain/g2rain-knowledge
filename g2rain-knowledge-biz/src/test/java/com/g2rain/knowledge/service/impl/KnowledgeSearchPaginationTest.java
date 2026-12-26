@@ -18,12 +18,10 @@ class KnowledgeSearchPaginationTest {
     @Mock KnowledgeAccessService access;
     @Mock KnowledgePublicEvidenceVerifier verifier;
     @Mock ElasticsearchKnowledgeClient client;
-    @Mock ElasticsearchProperties properties;
     @InjectMocks KnowledgeSearchServiceImpl service;
 
     @Test void returnsRemainingTopicsFromFinalSlice() {
         when(access.requireOrganId()).thenReturn(1L);
-        when(properties.isEnabled()).thenReturn(true);
         var hits = List.of(new RetrievalCandidate(1L, 1f), new RetrievalCandidate(2L, 1f));
         when(client.searchLexicalPage(eq(1L), eq(false), eq("q"), anyInt(), isNull()))
             .thenReturn(new ElasticsearchKnowledgeClient.LexicalPage(hits, List.of(2L), false));

@@ -5,7 +5,6 @@ import com.g2rain.common.json.JsonCodec;
 import com.g2rain.common.json.JsonCodecFactory;
 import com.g2rain.knowledge.client.KnowledgeDependencyException;
 import com.g2rain.knowledge.client.elasticsearch.ElasticsearchKnowledgeClient;
-import com.g2rain.knowledge.client.elasticsearch.ElasticsearchProperties;
 import com.g2rain.knowledge.client.retrieve.RetrievalCandidate;
 import com.g2rain.knowledge.dto.KnowledgeSearchDto;
 import com.g2rain.knowledge.enums.KnowledgeErrorCode;
@@ -44,13 +43,9 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
     @Resource private KnowledgeAccessService knowledgeAccessService;
     @Resource private KnowledgePublicEvidenceVerifier knowledgePublicEvidenceVerifier;
     @Resource private ElasticsearchKnowledgeClient elasticsearchKnowledgeClient;
-    @Resource private ElasticsearchProperties elasticsearchProperties;
 
     @Override
     public KnowledgeSearchVo search(KnowledgeSearchDto dto) {
-        if (!elasticsearchProperties.isEnabled()) {
-            throw new KnowledgeDependencyException("elasticsearch", KnowledgeErrorCode.DEPENDENCY_UNAVAILABLE);
-        }
         Long organId = knowledgeAccessService.requireOrganId();
         boolean includePublic = Boolean.TRUE.equals(dto.getIncludePublic());
         String query = dto.getQuery().trim();

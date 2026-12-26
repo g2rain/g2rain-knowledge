@@ -5,9 +5,6 @@ import com.g2rain.common.json.JsonCodecFactory;
 import com.g2rain.common.web.PrincipalContext;
 import com.g2rain.common.web.PrincipalContextHolder;
 import com.g2rain.knowledge.client.elasticsearch.ElasticsearchKnowledgeClient;
-import com.g2rain.knowledge.client.elasticsearch.ElasticsearchProperties;
-import com.g2rain.knowledge.client.milvus.MilvusKnowledgeClient;
-import com.g2rain.knowledge.client.milvus.MilvusProperties;
 import com.g2rain.knowledge.dao.KnowledgeItemDao;
 import com.g2rain.knowledge.dao.KnowledgeTaskDao;
 import com.g2rain.knowledge.dao.po.KnowledgeAnnotationBatchPo;
@@ -37,9 +34,6 @@ public class KnowledgeSyncTaskExecutor {
     @Resource private KnowledgeTaskClaimService knowledgeTaskClaimService;
     @Resource private KnowledgeItemDao knowledgeItemDao;
     @Resource private ElasticsearchKnowledgeClient elasticsearchKnowledgeClient;
-    @Resource private ElasticsearchProperties elasticsearchProperties;
-    @Resource private MilvusKnowledgeClient milvusKnowledgeClient;
-    @Resource private MilvusProperties milvusProperties;
     @Resource private KnowledgeAnnotationService knowledgeAnnotationService;
 
     @Async("knowledgeTaskExecutor")
@@ -101,20 +95,12 @@ public class KnowledgeSyncTaskExecutor {
                 knowledgeId, projectionVersion, item.getProjectionVersion());
             return;
         }
-        if (elasticsearchProperties.isEnabled()) {
-            if (searchable) {
-                elasticsearchKnowledgeClient.enablePublishedRevision(
-                    task.getOrganId(), knowledgeId, revisionId, visibility, projectionVersion);
-            } else {
-                elasticsearchKnowledgeClient.setSearchable(
-                    task.getOrganId(), knowledgeId, revisionId, false, projectionVersion);
-            }
-        } else if (searchable) {
-            milvusKnowledgeClient.enablePublishedRevision(
-                milvusProperties.getCollectionName(), task.getOrganId(), revisionId, visibility);
+        if (searchable) {
+            elasticsearchKnowledgeClient.enablePublishedRevision(
+                task.getOrganId(), knowledgeId, revisionId, visibility, projectionVersion);
         } else {
-            milvusKnowledgeClient.setSearchable(
-                milvusProperties.getCollectionName(), task.getOrganId(), revisionId, false);
+            elasticsearchKnowledgeClient.setSearchable(
+                task.getOrganId(), knowledgeId, revisionId, false, projectionVersion);
         }
     }
 

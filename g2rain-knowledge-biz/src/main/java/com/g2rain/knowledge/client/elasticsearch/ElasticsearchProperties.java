@@ -5,20 +5,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "g2rain.knowledge.elasticsearch")
 public class ElasticsearchProperties {
 
-    private boolean enabled = false;
     private String uri = "http://elasticsearch:9200";
     private String username = "knowledge_service";
     private String password = "";
     private String writeAlias = "g2rain_knowledge_chunks_write";
     private String readAlias = "g2rain_knowledge_chunks_read";
-
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-    }
 
     public String getUri() {
         return uri;

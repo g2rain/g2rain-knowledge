@@ -1,6 +1,6 @@
 package com.g2rain.knowledge.enums;
 
-/** Theme sharing scope (RQ-008). Authoritative on knowledge_item; projected to Milvus. */
+/** Theme sharing scope (RQ-008). Authoritative on knowledge_item; projected to Elasticsearch. */
 public enum KnowledgeVisibility {
     PRIVATE,
     PUBLIC;

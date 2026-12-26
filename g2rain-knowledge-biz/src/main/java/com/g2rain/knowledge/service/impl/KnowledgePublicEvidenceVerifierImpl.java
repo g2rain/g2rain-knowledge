@@ -1,7 +1,6 @@
 package com.g2rain.knowledge.service.impl;
 
 import com.g2rain.common.exception.BusinessException;
-import com.g2rain.knowledge.client.milvus.MilvusSearchCandidate;
 import com.g2rain.knowledge.client.retrieve.RetrievalCandidate;
 import com.g2rain.knowledge.client.storage.KnowledgeStorageClient;
 import com.g2rain.knowledge.dao.KnowledgeChunkDao;
@@ -35,13 +34,6 @@ public class KnowledgePublicEvidenceVerifierImpl implements KnowledgePublicEvide
     @Resource private KnowledgeReleaseDao knowledgeReleaseDao;
     @Resource private KnowledgeItemDao knowledgeItemDao;
     @Resource private KnowledgeStorageClient knowledgeStorageClient;
-
-    @Override
-    public Optional<KnowledgeEvidenceVo> verifyCandidate(Long callerOrganId, boolean includePublic,
-                                                         MilvusSearchCandidate candidate) {
-        return verifyCandidate(callerOrganId, includePublic,
-            new RetrievalCandidate(candidate.chunkId(), candidate.score()));
-    }
 
     @Override
     public Optional<KnowledgeEvidenceVo> verifyCandidate(Long callerOrganId, boolean includePublic,

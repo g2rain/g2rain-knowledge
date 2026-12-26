@@ -23,7 +23,7 @@ public interface KnowledgeStorageClient {
     String writeParsedArtifacts(Long organId, Long knowledgeId, Long revisionId, Long taskId,
                                 String documentMarkdown, List<ChunkContent> chunks);
 
-    /** Reads chunk raw text for evidence / Milvus content. Locator form: {@code chunk:{n}}. */
+    /** Reads chunk raw text for evidence / Elasticsearch content. Locator form: {@code chunk:{n}}. */
     String readParsedChunk(String relativePath, String locator);
 
     /** Reads embedding text (may include heading / FAQ context). */
