@@ -145,7 +145,12 @@ public class KnowledgeTaskAsyncExecutor {
                 }
             }
             knowledgeProcessPersistenceService.complete(revision.getId());
-            knowledgeTaskDao.complete(organId, leased.getId(), workerId, leaseGeneration, leasedVersion, Moments.now());
+            if (knowledgeTaskDao.complete(organId, leased.getId(), workerId,
+                leaseGeneration, leasedVersion, Moments.now()) != 1) {
+                log.warn("PROCESS completion rejected by lease fence: taskId={}, revisionId={}, leaseGeneration={}",
+                    leased.getId(), revision.getId(), leaseGeneration);
+                return;
+            }
             log.info("PROCESS completed: taskId={}, revisionId={}, workerId={}", leased.getId(), revision.getId(), workerId);
         } catch (Exception exception) {
             log.error("PROCESS failed: taskId={}, traceId={}, code=PROCESS_PARSE_FAILED", leased.getId(), leased.getTraceId());

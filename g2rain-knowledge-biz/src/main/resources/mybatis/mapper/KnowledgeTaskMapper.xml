@@ -276,7 +276,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, revision_id, task_type, task_status, idempotency_key, attempt_no, available_time, lease_owner, lease_expire_time, provider_name, model_name, trace_id, started_time, finished_time, error_code, error_summary,
+        organ_id, knowledge_id, revision_id, task_type, sync_type, projection_version, annotation_generation, parse_status, embedding_status, annotation_status, index_status, task_status, idempotency_key, input_snapshot, attempt_no, available_time, lease_owner, lease_expire_time, lease_generation, cancel_requested, provider_name, model_name, trace_id, started_time, finished_time, error_code, error_summary,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -295,7 +295,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, revision_id, task_type, task_status, idempotency_key, attempt_no, available_time, lease_owner, lease_expire_time, provider_name, model_name, trace_id, started_time, finished_time, error_code, error_summary,
+        organ_id, knowledge_id, revision_id, task_type, sync_type, projection_version, annotation_generation, parse_status, embedding_status, annotation_status, index_status, task_status, idempotency_key, input_snapshot, attempt_no, available_time, lease_owner, lease_expire_time, lease_generation, cancel_requested, provider_name, model_name, trace_id, started_time, finished_time, error_code, error_summary,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -405,7 +405,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, revision_id, task_type, task_status, idempotency_key, attempt_no, available_time, lease_owner, lease_expire_time, provider_name, model_name, trace_id, started_time, finished_time, error_code, error_summary,
+        organ_id, knowledge_id, revision_id, task_type, sync_type, projection_version, annotation_generation, parse_status, embedding_status, annotation_status, index_status, task_status, idempotency_key, input_snapshot, attempt_no, available_time, lease_owner, lease_expire_time, lease_generation, cancel_requested, provider_name, model_name, trace_id, started_time, finished_time, error_code, error_summary,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
