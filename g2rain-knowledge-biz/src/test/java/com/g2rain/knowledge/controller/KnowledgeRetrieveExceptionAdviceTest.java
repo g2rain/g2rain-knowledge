@@ -15,7 +15,7 @@ class KnowledgeRetrieveExceptionAdviceTest {
 
     @Test
     void mapsDependencyFailureToHttp503WithResultBody() {
-        ExceptionProcessor processor = (ex, locale) -> Result.error(ex.getErrorCode(), ex.getErrorMessage());
+        ExceptionProcessor processor = (ex, locale) -> Result.error(ex.getErrorKind(), ex.getErrorCode(), ex.getErrorMessage());
         KnowledgeRetrieveExceptionAdvice advice = new KnowledgeRetrieveExceptionAdvice(processor);
 
         ResponseEntity<Result<Void>> response = advice.handleDependencyUnavailable(
@@ -24,11 +24,12 @@ class KnowledgeRetrieveExceptionAdviceTest {
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals(KnowledgeErrorCode.EMBEDDING_OPERATION_FAILED.code(), response.getBody().getErrorCode());
+        assertEquals(KnowledgeErrorCode.EMBEDDING_OPERATION_FAILED.kind(), response.getBody().getErrorKind());
     }
 
     @Test
     void mapsElasticsearchDependencyFailure() {
-        ExceptionProcessor processor = (ex, locale) -> Result.error(ex.getErrorCode(), ex.getErrorMessage());
+        ExceptionProcessor processor = (ex, locale) -> Result.error(ex.getErrorKind(), ex.getErrorCode(), ex.getErrorMessage());
         KnowledgeRetrieveExceptionAdvice advice = new KnowledgeRetrieveExceptionAdvice(processor);
 
         ResponseEntity<Result<Void>> response = advice.handleDependencyUnavailable(
